@@ -22,6 +22,14 @@ SUDO=×××××××××
 OWNER_NUMBER=××××××,××××××,×××××
 WORKTYPE=private/public
 THEME=Garfield
+
+
+.setvar PREFIX !
+.setvar STATUS_REACT true
+.setvar MAX_SIZE 100
+.setvar BLOCKED_WORDS ["spam","scam"]
+.setvar FILTER_CONFIG {"enabled":true,"level":3}
+.setvar FILTER_REGEX /^ragnar$/i
 ```
 
 ### 3. Start Bot Using PM2
