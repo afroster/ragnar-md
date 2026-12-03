@@ -1,4 +1,4 @@
-<img src="https://files.catbox.moe/lq7nwm.jpg" alt="Garfield Bot" width="300"/>
+<img src="https://i.ibb.co/DPqqTtvD/file-000000003dd08208918f5f8fe8eb98fb.png" alt="Garfield Bot" width="300"/>
 
 # WhatsApp Bot
 
