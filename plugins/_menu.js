@@ -136,7 +136,7 @@ Module({
     package: 'general',
     aliases: ['h', 'help'],
     description: 'Show commands, packages and bot information',
-    cooldown: '5'
+    cooldown: '5',
 })(async (message, match) => {
 
     const Func = {};
@@ -173,6 +173,7 @@ Module({
             const name = plugin.package || 'general';
 
             if (!groups[name]) groups[name] = [];
+
             groups[name].push(plugin.command);
 
             return groups;
@@ -187,7 +188,19 @@ Module({
         let menu = `╭───╼「 *${styles.toMonospace(name.toUpperCase())}* 」\n`;
 
         for (const command of unique) {
-            menu += `┃ ${styles.toMonospace(command)}\n`;
+            const plugin = commands.find(item =>
+                item.command === command
+            );
+
+            const usage = plugin?.usage || '';
+
+            menu += `┃ ${styles.toMonospace(command)}`;
+
+            if (usage) {
+                menu += ` ${usage}`;
+            }
+
+            menu += '\n';
         }
 
         menu += '╰──────────╼';
@@ -208,7 +221,13 @@ Module({
         let menu = `╭───╼「 *SEARCH* 」\n`;
 
         for (const plugin of results) {
-            menu += `┃ ${styles.toMonospace(plugin.command)}\n`;
+            menu += `┃ ${styles.toMonospace(plugin.command)}`;
+
+            if (plugin.usage) {
+                menu += ` ${plugin.usage}`;
+            }
+
+            menu += '\n';
             menu += `┃ ${plugin.description || 'No description'}\n\n`;
         }
 
@@ -247,13 +266,14 @@ Module({
 
         if (found) {
             return message.send(
-                `╭───╼「 *COMMAND INFO* 」\n` +
-                `┃ Name: ${found.command}\n` +
-                `┃ Aliases: ${found.aliases.join(', ') || 'None'}\n` +
-                `┃ Package: ${found.package || 'general'}\n` +
-                `┃ Description: ${found.description || 'No description'}\n` +
-                `┃ Status: ${found.enabled ? 'Enabled' : 'Disabled'}\n` +
-                `╰──────────╼`
+                `「 *CMD INFO* 」\n` +
+                `Name: ${found.command}\n` +
+                `Usage: ${found.usage}\n` +
+                `Aliases: ${found.aliases.join(', ')}\n` +
+                `Package: ${found.package || 'general'}\n` +
+                `Description: ${found.description}\n` +
+                `Status: ${found.enabled ? 'Enabled' : 'Disabled'}\n` +
+                ``
             );
         }
 
@@ -271,7 +291,7 @@ Module({
     });
 
     let menu = `╭───╼「 *RAGNAR-BOT* 」\n`;
-    menu += `┃ ⛥ User: ${styles.toMonospace(message.pushName || 'unknown')}\n`;
+    menu += `┃ ⛥ User: ${styles.toMonospace(message.pushName || 'ragnar md')}\n`;
     menu += `┃ ⛥ Prefix: ${styles.toMonospace(config.prefix || '.')}\n`;
     menu += `┃ ⛥ Mode: ${styles.toMonospace(mode)}\n`;
     menu += `┃ ⛥ Time: ${styles.toMonospace(time)}\n`;
@@ -298,4 +318,7 @@ Module({
 
     return message.send(menu.trim());
 });
+
+        
+
           
