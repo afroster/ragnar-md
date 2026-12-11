@@ -1,11 +1,11 @@
 {
-  "name": "garfield",
-  "version": "4.0.2",
+  "name": "ragnar",
+  "version": "5.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "main.js",
   "scripts": {
-    "start": "pm2 start . --attach --name garfield",
-    "stop": "pm2 stop garfield",
+    "start": "pm2 start . --attach --name ragnar",
+    "stop": "pm2 stop ragnar",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
