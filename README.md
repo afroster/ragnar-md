@@ -1,6 +1,6 @@
 <img src="https://i.ibb.co/DPqqTtvD/file-000000003dd08208918f5f8fe8eb98fb.png" alt="Garfield Bot" width="300"/>
 
-# WhatsApp Bot
+# Ragnar Bot
 
 > A powerful and feature-rich WhatsApp bot built with Baileys library
 
@@ -21,7 +21,6 @@ LANG=en
 SUDO=×××××××××
 OWNER_NUMBER=××××××,××××××,×××××
 WORKTYPE=private/public
-THEME=Garfield
 
 
 .setvar PREFIX !
@@ -36,12 +35,12 @@ THEME=Garfield
 
 **Start the bot:**
 ```bash
-pm2 start . --name garfield --attach --time
+pm2 start . --name ragnar --attach --time
 ```
 
 **Stop the bot:**
 ```bash
-pm2 stop garfield
+pm2 stop ragnar
 ```
 
 ## Configure
@@ -53,15 +52,7 @@ pm2 stop garfield
 | `SUDO` | Admin nums | - | ❌ |
 | `OWNER_NUMBER` | Owner nums | - | ❌ |
 | `WORKTYPE` | (`private`/`public`) | `private` | ❌ |
-| `THEME` | appearance theme | `Garfield` | ❌ |
 
-## Available Themes
-
-- **Garfield** (Default)
-- **X Astral**  
-- **WhatsApp Bot**
-
-> Change themes by setting the `THEME` environment variable
 
 ## Deploy on
 
@@ -98,7 +89,7 @@ Keep your bot online 24/7 with [UptimeRobot](https://uptimerobot.com)
 ### Local Setup
 ```bash
 # Clone the repository
-git clone https://github.com/naxordeve/whatsapp-bot.git
+git clone https://github.com/naxordeve/ragnar-md.git
 
 # Install dependencies
 npm install
