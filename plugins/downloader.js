@@ -4,14 +4,11 @@ const axios = require('axios');
 const SongFinder = require('../lib/Class/class');
 const fs = require('node:fs/promises');
 const aptoide = require('../src/Aptoide');
-const Facebook = require('../lib/Class/facebook');
 const UrlUtil = require('../lib/UrlUtil');
-const instaSave = require('../lib/Class/instagram');
-const { TikTokDL } = require('yt-streamer');
 const addMeta = require('../lib/Class/metadata');
 const youtube = require("../lib/youtube");
 
-// ===== album.js =====
+
 Module({
   command: 'album',
   package: 'downloader',
@@ -26,7 +23,6 @@ Module({
   await message.send({ document: { url: result.zip },mimetype: 'application/zip', fileName: `${result.title}.zip` });
 });
 
-// ===== downloaders.js =====
 const getBuffer = async url => {
     if (!url) return null;
     try {
@@ -77,7 +73,6 @@ Module({
         const results = Array.isArray(res)
             ? res
             : res?.apps || [];
-
         if (!results.length) {
             return message.send('_Not found_');
         }
@@ -85,7 +80,6 @@ Module({
         const apps = results.map((app, index) =>
             `${index + 1}. ${app.name}\nPackage: ${app.package}`
         ).join('\n\n');
-
         const caption = [
             '*APT STORE*',
             '',
@@ -114,7 +108,6 @@ Module({ on: 'text' })(async message => {
     const choice = message.body.trim();
     if (caption.includes('*APT STORE*')) {
         if (!/^\d+$/.test(choice)) return;
-
         const pkgN = getSelectedApp(caption, choice);
         if (!pkgN) {
             return message.send('_Invalid_');
@@ -176,48 +169,10 @@ if (
     }
 });
 
-// ===== facebook.js =====
-Module({
-  command: 'fb',
-  package: 'downloader',
-  description: 'Download Facebook videos'
-})(async (message, match) => {
-  if (!match) return await message.send('_Please provide a fb url_');
-  if (!match.includes('facebook.com') && !match.includes('fb.watch')) {
-  return await message.send('_Please provide a valid fb url_'); }
-  const fb = new Facebook();
-  const result = await fb.download(match);
-  if (result.status !== 200) return await message.send(`_${result.message || result.error}_`);
-  const dls = result.data;
-  const qualities = Object.keys(dls);
-  if (qualities.length === 0) return await message.send('_🐱_');
-  const qp = qualities.find(q => q.includes('HD')) || qualities[0];
-  const downloadUrl = dls[qp];
-  await message.send({ video: { url: downloadUrl }, caption: `*Quality:* ${qp}` });
-});
 
-Module({
-  on: 'text'
-})(async (message) => {
-  const urls = UrlUtil.extract(message.body);
-  const fbUrl = urls.find(url => url.includes('facebook.com') || url.includes('fb.watch'));
-  if (!fbUrl) return;
-  const fb = new Facebook();
-  const result = await fb.download(fbUrl);
-  if (result.status !== 200) return await message.send(`_${result.message || result.error}_`);
-  const dls = result.data;
-  const qualities = Object.keys(dls);
-  if (!qualities.length) return;
-  const quality = qualities.find(q => q.includes('HD')) || qualities[0];
-  await message.send({
-    video: { url: dls[quality] },
-    caption: `*Quality:* ${quality}`
-  });
-});
-
-// ===== github.js =====
 Module({
   command: 'git',
+  aliases: ['gitzip'],
   package: 'downloader',
   description: 'Download GitHub repo zip',
 })(async (message, match) => {
@@ -256,119 +211,11 @@ Module({
   await message.send({ image: avatar, caption: text });
 });
 
-// ===== instagram.js =====
-Module({
-  command:'insta',
-  package:'downloader',
-  description:'Download Instagram photo/video',
-})(async(message,match)=>{
-  if(!match) return await message.send('ig url required')
-  const d=await instaSave(match)
-  const c=(d.description?`📝 ${d.description}\n`:``)+(d.profileName?`👤 ${d.profileName}\n`:``)+(d.likes?`❤️ ${d.likes}\n`:``)+(d.comments?`💬 ${d.comments}\n`:``)+(d.timeAgo?`⏰ ${d.timeAgo}`:``)
-  if(d.MP4) await message.send({video:{url:d.MP4},caption:c})
-  else if(d.JPEG) await message.send({image:{url:d.JPEG},caption:c})
-  else await message.send('err')
-})
-
-Module({on:'text'})(async(message)=>{
-  const b=message.body||''
-  if(!b.includes('instagram.com')) return
-  const d=await instaSave(b)
-  const c=(d.description?`📝 ${d.description}\n`:``)+(d.profileName?`👤 ${d.profileName}\n`:``)+(d.likes?`❤️ ${d.likes}\n`:``)+(d.comments?`💬 ${d.comments}\n`:``)+(d.timeAgo?`⏰ ${d.timeAgo}`:``)
-  if(d.MP4) await message.send({video:{url:d.MP4},caption:c})
-  else if(d.JPEG) await message.send({image:{url:d.JPEG},caption:c})
-  else await message.send('err')
-})
-
-// ===== tiktok.js =====
-Module({command:'tiktok',package:'downloader',description:'Download TikTok videos'})(async(message,match)=>{
-    const url=match&&match[1]?match[1].trim():null;
-    if(!url||!/https?:\/\/(?:www\.|vt\.)?tiktok\.com\/[^\s]+/i.test(url))return message.send('Please provide a valid tk url');
-    const res=await TikTokDL(url);
-    if(!res||!res.url)return message.send('err');
-    await message.send({video:{url:res.url},caption:`${res.title}\nAuthor: ${res.author}`});
-});
-
-Module({on:'text'})(async(message)=>{
-    if(!message.body)return;
-    const m=message.body.match(/https?:\/\/(?:www\.|vt\.)?tiktok\.com\/[^\s]+/i);
-    if(!m)return;
-    const res=await TikTokDL(m[0]);
-    if(!res||!res.url)return;
-    await message.send({video:{url:res.url},caption:`${res.title}\nAuthor: ${res.author}`});
-});
-
-// ===== youtube.js =====
 const { ytSearch, 
        ytDownload }
        = require('../lib/youtube');
 
-Module({
-    command: "song",
-    package: "downloader",
-    description: "Search YouTube songs"
-})(async (message, match) => {
-    const query = match?.trim();
-    if (!query) {
-    return message.send(".song <song name>");}
-    const buttons = message.ui.enabled();
-    try {  const status = buttons
-            ? null
-            : await message.send("Searching Yt...");
 
-        const results = await youtube.search(query, {
-            limit: 10
-        });
-
-        if (!results?.length) return message.send("No found");
-        const songs = results.map(video => ({
-            title: video.title,
-            url: video.url || `https://www.youtube.com/watch?v=${video.id}`,
-            duration: video.duration,
-            channel: video.author || video.channel?.name || "afrosame_0x"
-        }));
-
-        const text = [
-            "*RESULTS*",
-            `Query: ${query}`,
-            "",
-            ...songs.map((song, index) =>
-                `*${index + 1}. ${song.title}*\n${song.channel} · ${song.duration}\n${message.ui.cmd("play", song.url)}`
-            )
-        ].join("\n\n");
-
-        if (!buttons) {
-            if (status?.key) {
-                return message.conn.sendMessage(message.from, {
-                    text,
-                    edit: status.key
-                });
-            }
-
-            return message.send(text);
-        }
-
-        return message.sendList({
-            text,
-            header: "ragnar-md",
-            body: `Results for: ${query}`,
-            footer: "YouTube Music",
-            button: "Show Songs",
-            sections: [{
-                title: "Search Results",
-                rows: songs.map(song => ({
-                    title: song.title,
-                    description: `${song.duration} · ${song.channel}`,
-                    id: message.ui.cmd("play", song.url)
-                }))
-            }]
-        });
-    } catch (error) {
-        console.error(error);
-        return message.send("err");
-    }
-});
-                
 Module({
     command: "play",
     package: "downloader",
