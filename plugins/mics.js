@@ -1,8 +1,6 @@
 const { Module } = require('../lib');
-
 const Translator = require('../lib/Class/translate');
 
-// ===== ping.js =====
 Module({
     command: 'ping',
     package: 'mics',
@@ -14,7 +12,6 @@ Module({
     await message.send(`Latency: ${latency} ms`, { edit: sent.key });
 });
 
-// ===== translator.js =====
 Module({
   command: 'tr',
   package: 'mics',
@@ -33,7 +30,6 @@ Module({
   await message.send(response);
 });
 
-// ===== uptime.js =====
 Module({
     command: 'uptime',
     package: 'mics',
