@@ -7,32 +7,7 @@ const ffmpeg = require('fluent-ffmpeg')
 const path = require('path')
 const os = require('os');
 
-// ===== carbon.js =====
-Module({
-  command: "carbon",
-  package: "tools"
-})(async (message, match) => {
-  if (!match) return message.send("_Please provide code_");
-  let code = match;
-  let url = `https://api.naxordeve.qzz.io/tools/carbon?code=${code}`;
-  await message.send({image: { url },caption: "*Carbon*"
-  });
-});
 
-// ===== circle.js =====
-Module({
-  command: "circle",
-  package: "tools",
-  description: "Convert an image into a circle"
-})(async (message) => {
-  if (!message.quoted || !/imageMessage/.test(message.quoted.type)) {
-  return message.send("_Reply to an image_");}
-  let buf = await message.quoted.download();
-  let circled = await StickerBuilder.circleImage(buf);
-  await message.send({ image: circled });
-});
-
-// ===== fetch.js =====
 Module({
   command: 'get',
   package: 'tools',
@@ -85,7 +60,7 @@ Module({
   }
 });
 
-// ===== getfile.js =====
+
 Module({
   command: "getcmd",
   package: "tools",
@@ -101,7 +76,7 @@ Module({
   return await message.send("```\n" + data + "\n```");
 });
 
-// ===== ssweb.js =====
+
 Module({
   command: 'ssweb',
   package: 'tools',
@@ -149,7 +124,7 @@ await message.send(`*answer*:\n\n*${result}*`);
 await message.send('_invalid_');
 }});
 
-// ===== tomp3.js =====
+
 Module({
   command: "tomp3",
   description: "Convert video/audio to MP3",
