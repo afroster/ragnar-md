@@ -8,7 +8,7 @@ const sharp = require('sharp');
 const { Chess } = require('chess.js');
 const TicTacToe = require('../lib/tictactoe-d');
 
-// ===== Games.js =====
+
 Module({
     command: 'guessflag',
     aliases: ['gsflag'],
@@ -18,7 +18,7 @@ Module({
     await startGame(message, message.from);
 });
 
-// ===== anime-quiz.js =====
+
 const game = new Map();
 
 Module({
@@ -80,7 +80,6 @@ Module({
   await message.send(q);
 });
 
-// ===== chess.js =====
 const rooms = new Map();
 const pieces = {
     wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
@@ -455,7 +454,6 @@ Module({
     }
 });
 
-// ===== connectfor.js =====
 const connect4Games = new Map();
 
 Module({
@@ -603,7 +601,6 @@ Module({
   return await message.send('This column is full. Choose another one');
 });
 
-// ===== tictactoe.js =====
 const games = new Map();
 
 function srt_r(boardStr) {
