@@ -4,7 +4,7 @@ const axios = require('axios');
 const sticker = require('../lib/sticker');
 const config = require('../config');
 
-// ===== emojimix.js =====
+
 Module({
   command: 'emojimix',
   package: 'media',
