@@ -2,12 +2,9 @@ const axios = require('axios');
 const { page, links, USER_AGENT } = require('./social');
 
 const pinId = address => address.match(/\/pin\/(?:[^/?#]*--)?(\d+)/)?.[1];
-
 const largest = images => images?.orig || images?.originals ||
     Object.values(images || {}).sort((a, b) => (b.width || 0) - (a.width || 0))[0];
 
-// Whole files come first. Many newer videos only have a stream (.m3u8), which
-// the downloader joins into a file.
 function videoFile(video) {
     const items = Object.values(video?.video_list || {}).filter(item => item?.url);
     const isStream = item => /\.m3u8(\?|$)/.test(item.url);
@@ -38,17 +35,14 @@ function readPin(pin) {
         pin.title || pin.grid_title || pin.closeup_unified_description,
         pin.pinner?.username && `@${pin.pinner.username}`
     ].filter(Boolean).join('\n').trim();
-
     return { title, files };
 }
 
 async function pinterest(text) {
     const link = links.pinterest(text);
     if (!link) throw new Error('That is not a Pinterest pin link');
-
     const id = pinId(link) || pinId((await page(link)).address);
     if (!id) throw new Error('That is not a Pinterest pin link');
-
     const { data, status } = await axios.get('https://www.pinterest.com/resource/PinResource/get/', {
         timeout: 30000,
         validateStatus: code => code < 500,
@@ -64,8 +58,8 @@ async function pinterest(text) {
         }
     });
 
-    if (status === 404) throw new Error('Pinterest did not show that pin. It may be private or deleted');
-    if (status !== 200) throw new Error(`Pinterest refused the request (${status}). Try again later`);
+    if (status === 404) throw new Error('Pinterest did not show that pin, It may be private or deleted');
+    if (status !== 200) throw new Error(`Pinterest refused the request (${status}), Try again later`);
     return readPin(data.resource_response.data);
 }
 
