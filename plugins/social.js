@@ -1,20 +1,17 @@
 const { Module } = require('../lib');
-const { sites, sendPost } = require('../lib/Class/sites');
+const { sites, sendPost } = require('../src/sites');
 
 const download = site => async (message, match) => {
     const { name, scrape } = sites[site];
     const link = match || message.quoted?.text;
-    if (!link) return message.send(`_Give me a link from ${name}, or reply to one_`);
-
-    try {
-        const post = await scrape(link);
+    if (!link) return message.send(`_Give me url ${name}, or reply to one_`);
+    try { const post = await scrape(link);
         if (!post.files.length) return message.send(`${post.title}\n\n_This post has no photo or video_`);
-
-        await message.send('_Downloading..._');
-        await sendPost(message, post);
+    await message.send('_Downloading..._');
+    await sendPost(message, post);
     } catch (error) {
-        console.error(error.message);
-        return message.send(`Download failed: ${error.message}`);
+    console.error(error.message);
+    return message.send(`${error.message}`);
     }
 };
 
