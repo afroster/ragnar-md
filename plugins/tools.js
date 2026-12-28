@@ -1,8 +1,6 @@
 const { Module } = require('../lib');
 const axios = require('axios');
 const fs = require('fs');
-
-const StickerBuilder = require('../lib/sticker');
 const ffmpeg = require('fluent-ffmpeg')
 const path = require('path')
 const os = require('os');
