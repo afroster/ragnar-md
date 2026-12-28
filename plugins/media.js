@@ -70,14 +70,11 @@ Module({
   const media = message.quoted || message;
   const isAudio = media.type === 'audioMessage';
   if (!isAudio && !/^(image|video|sticker)Message$/.test(media.type)) {
-    return await message.send('_Reply to a video, or to a picture or sticker and then to an audio_');
-  }
+    return await message.send('_Reply to a video, or to a picture or sticker and then to an audio_');}
   const names = { packname: config.packname, author: config.author };
   const buffer = await media.download();
   if (media.type === 'videoMessage') {
-    return await message.send(await soundSticker.build({ type: media.type, picture: buffer, ...names }));
-  }
-
+    return await message.send(await soundSticker.build({ type: media.type, picture: buffer, ...names }));}
   const key = `${message.from}|${message.sender}`;
   const saved = halves.get(key);
   const half = saved && saved.expires > Date.now() ? saved : {};
@@ -89,7 +86,6 @@ Module({
       ? '_Sound saved. Now reply .ssticker to a picture or sticker_'
       : '_Picture saved. Now reply .ssticker to an audio or voice note_');
   }
-
   halves.delete(key);
   await message.send(await soundSticker.build({ ...half, ...names }));
 });
