@@ -1,11 +1,8 @@
 const axios = require('axios');
-const config = require('../../config');
+const config = require('../config');
 const { fetchStream } = require('./stream');
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36';
-
-// Finds the first link to a post on one site. Only real links on that site are
-// opened, whatever else the message contains.
 const linkOn = (host, post) => text => {
     for (const word of String(text || '').match(/https?:\/\/\S+/gi) || []) {
         try {
@@ -51,7 +48,7 @@ async function page(url) {
 
     const address = response.request?.res?.responseUrl || url;
     if (/\/(?:accounts\/)?login/.test(new URL(address).pathname)) {
-        throw new Error('That post can only be opened after logging in, so I cannot get it');
+        throw new Error('That post can only be opened after logging in');
     }
 
     return { html: response.data, address };
@@ -67,8 +64,6 @@ async function fetchWhole(url) {
     return Buffer.from(data);
 }
 
-// Tries each quality in turn, skipping the ones above the size limit and, when
-// there is a choice, videos that are not H.264, which many phones cannot play.
 async function fetchFile(file) {
     let failure;
     let unplayable;
