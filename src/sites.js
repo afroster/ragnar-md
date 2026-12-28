@@ -4,8 +4,6 @@ const { pinterest } = require('./pinterest');
 const { twitter } = require('./twitter');
 const { fetchFile, links } = require('./social');
 
-// Every site the bot downloads from. The names are also the database columns
-// of the auto-download settings.
 const sites = {
     facebook: { name: 'Facebook', scrape: facebook, words: ['facebook', 'fb'] },
     instagram: { name: 'Instagram', scrape: instagram, words: ['instagram', 'insta', 'ig'] },
@@ -14,8 +12,6 @@ const sites = {
 };
 
 const siteFor = word => Object.keys(sites).find(site => sites[site].words.includes(word));
-
-// The posts linked in a message, as [{ site, link }].
 function findPosts(text) {
     const found = [];
     for (const word of new Set(String(text || '').match(/https?:\/\/\S+/gi) || [])) {
