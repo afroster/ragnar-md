@@ -1,3 +1,9 @@
+/*
+@All Scrapers beef
+23/27
+Ragnar
+*/
+
 const axios = require('axios');
 const fs = require('fs/promises');
 const os = require('os');
@@ -9,9 +15,7 @@ const run = promisify(execFile);
 const ffmpeg = require('@ffmpeg-installer/ffmpeg').path;
 
 const attribute = (line, name) => line.match(new RegExp(`${name}="?([^",]+)`))?.[1];
-
-// Chooses the best H.264 version in a stream's list, with its separate sound if it has one.
-function chooseVersion(playlist, address) {
+function choose_version(playlist, address) {
     const lines = playlist.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     const versions = lines.flatMap((line, index) => line.startsWith('#EXT-X-STREAM-INF') ? [{
         url: new URL(lines[index + 1], address).href,
@@ -27,7 +31,6 @@ function chooseVersion(playlist, address) {
     return { video: best.url, audio: sound ? new URL(attribute(sound, 'URI'), address).href : null };
 }
 
-// The files that make up one track, in order. Pieces cut from one big file are listed once.
 function listParts(playlist, address) {
     const parts = playlist.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
         .map(line => line.startsWith('#EXT-X-MAP') ? attribute(line, 'URI') : line)
@@ -36,7 +39,6 @@ function listParts(playlist, address) {
     return [...new Set(parts)];
 }
 
-// Downloads a video that a site only offers as a stream and joins it into one MP4.
 async function fetchStream(address, { headers, limit }) {
     let left = limit;
     const get = async (url, responseType) => {
@@ -58,10 +60,9 @@ async function fetchStream(address, { headers, limit }) {
             return file;
         };
 
-        const { video, audio } = chooseVersion(await get(address, 'text'), address);
+        const { video, audio } = choose_version(await get(address, 'text'), address);
         const inputs = [await track(video, 'video')];
         if (audio) inputs.push(await track(audio, 'audio'));
-
         const output = path.join(folder, 'output.mp4');
         await run(ffmpeg, [
             '-y', ...inputs.flatMap(file => ['-i', file]),
@@ -74,4 +75,4 @@ async function fetchStream(address, { headers, limit }) {
     }
 }
 
-module.exports = { fetchStream, chooseVersion, listParts };
+module.exports = { fetchStream, choose_version, listParts };
