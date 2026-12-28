@@ -1,9 +1,7 @@
 const { Module } = require('../lib');
 const axios = require('axios');
 const fs = require('fs');
-const ffmpeg = require('fluent-ffmpeg')
-const path = require('path')
-const os = require('os');
+const converter = require('../lib/converter')
 
 
 Module({
@@ -124,19 +122,57 @@ await message.send('_invalid_');
 
 
 Module({
-  command: "tomp3",
-  description: "Convert video/audio to MP3",
-  package: "tools"
-})(async (message, match) => {
-  if (!message.quoted) return message.send("Reply to a video or audio file")
-  const mime = message.quoted.msg.mimetype || ''
-  if (!/video|audio/.test(mime)) return message.send("Reply to a valid video/audio file")
-  const buffer = await message.quoted.download();
-  const tmc = (buf, ext) => { const p = path.join(os.tmpdir(), `tmp-${Date.now()}.${ext}`); fs.writeFileSync(p, buf); return p }
-  const convertToMp3 = async (buf) => {
-  const inFile = tmc(buf,'mp4'), outFile = tmc(Buffer.alloc(0),'mp3')
-  await new Promise((res,rej) => { ffmpeg(inFile).addOptions(["-y","-i",inFile,"-vn","-ac","2","-b:a","128k","-ar","44100","-f","mp3"]).on('error', e=>rej(e)).on('end', ()=>res(true)).save(outFile) })
-  const mp3 = fs.readFileSync(outFile); fs.unlinkSync(inFile); fs.unlinkSync(outFile); return mp3}
-  const mp3Buffer = await convertToMp3(buffer)
-  return message.send({ audio: mp3Buffer, mimetype: "audio/mpeg" })
-})
+  command: 'tomp3',
+  aliases: ['mp3'],
+  description: 'Convert replied video or audio to MP3',
+  package: 'tools'
+})(async (message) => {
+  try {
+    const { buffer, mimetype } = await converter.downloadQuotedMedia(message);
+    if (!/video|audio/.test(mimetype)) return message.send('Reply to a valid video or audio file');
+    const output = await converter.toMp3(buffer, mimetype);
+    return message.send({ audio: output, mimetype: 'audio/mpeg', fileName: 'converted.mp3' });
+  } catch (error) {
+    return message.send(`_Conversion failed: ${error.message}_`);
+  }
+});
+
+const addMediaConverter = (command, aliases, description, converterName, sendOptions) => {
+  Module({ command, aliases, description, package: 'tools' })(async (message) => {
+    try {
+      const { buffer, mimetype } = await converter.downloadQuotedMedia(message);
+      if (!mimetype) return message.send('_Reply to a media file_');
+      const output = await converter[converterName](buffer, mimetype);
+      return message.send(sendOptions(output));
+    } catch (error) {
+      return message.send(`_Conversion failed: ${error.message}_`);
+    }
+  });
+};
+
+addMediaConverter('tomp4', ['mp4'], 'Convert replied media to MP4', 'toMp4',
+  output => ({ video: output, mimetype: 'video/mp4', fileName: 'converted.mp4' }));
+
+addMediaConverter('tomov', ['mov'], 'Convert replied video to MOV', 'toMov',
+  output => ({ video: output, mimetype: 'video/quicktime', fileName: 'converted.mov' }));
+
+addMediaConverter('towav', ['wav'], 'Convert replied audio to WAV', 'toWav',
+  output => ({ audio: output, mimetype: 'audio/wav', fileName: 'converted.wav' }));
+
+addMediaConverter('toogg', ['ogg'], 'Convert replied audio to OGG', 'toOgg',
+  output => ({ audio: output, mimetype: 'audio/ogg', fileName: 'converted.ogg' }));
+
+addMediaConverter('togif', ['gif'], 'Convert replied media to GIF', 'toGif',
+  output => ({ document: output, mimetype: 'image/gif', fileName: 'converted.gif' }));
+
+addMediaConverter('topng', ['png'], 'Convert replied media to PNG', 'toPng',
+  output => ({ image: output, mimetype: 'image/png', fileName: 'converted.png' }));
+
+addMediaConverter('tojpg', ['jpg', 'jpeg'], 'Convert replied image to JPG', 'toJpg',
+  output => ({ image: output, mimetype: 'image/jpeg', fileName: 'converted.jpg' }));
+
+addMediaConverter('towebp', ['webp'], 'Convert replied media to WebP', 'toWebp',
+  output => ({ image: output, mimetype: 'image/webp', fileName: 'converted.webp' }));
+
+addMediaConverter('tovideo', ['video'], 'Convert replied GIF or sticker to MP4', 'toVideo',
+  output => ({ video: output, mimetype: 'video/mp4', fileName: 'converted.mp4' }));
