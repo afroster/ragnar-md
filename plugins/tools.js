@@ -145,34 +145,26 @@ const addMediaConverter = (command, aliases, description, converterName, sendOpt
       const output = await converter[converterName](buffer, mimetype);
       return message.send(sendOptions(output));
     } catch (error) {
-      return message.send(`_Conversion failed: ${error.message}_`);
+      return message.send(`_${error.message}_`);
     }
   });
 };
 
 addMediaConverter('tomp4', ['mp4'], 'Convert replied media to MP4', 'toMp4',
   output => ({ video: output, mimetype: 'video/mp4', fileName: 'converted.mp4' }));
-
 addMediaConverter('tomov', ['mov'], 'Convert replied video to MOV', 'toMov',
   output => ({ video: output, mimetype: 'video/quicktime', fileName: 'converted.mov' }));
-
 addMediaConverter('towav', ['wav'], 'Convert replied audio to WAV', 'toWav',
   output => ({ audio: output, mimetype: 'audio/wav', fileName: 'converted.wav' }));
-
 addMediaConverter('toogg', ['ogg'], 'Convert replied audio to OGG', 'toOgg',
   output => ({ audio: output, mimetype: 'audio/ogg', fileName: 'converted.ogg' }));
-
 addMediaConverter('togif', ['gif'], 'Convert replied media to GIF', 'toGif',
   output => ({ document: output, mimetype: 'image/gif', fileName: 'converted.gif' }));
-
 addMediaConverter('topng', ['png'], 'Convert replied media to PNG', 'toPng',
   output => ({ image: output, mimetype: 'image/png', fileName: 'converted.png' }));
-
 addMediaConverter('tojpg', ['jpg', 'jpeg'], 'Convert replied image to JPG', 'toJpg',
   output => ({ image: output, mimetype: 'image/jpeg', fileName: 'converted.jpg' }));
-
 addMediaConverter('towebp', ['webp'], 'Convert replied media to WebP', 'toWebp',
   output => ({ image: output, mimetype: 'image/webp', fileName: 'converted.webp' }));
-
 addMediaConverter('tovideo', ['video'], 'Convert replied GIF or sticker to MP4', 'toVideo',
   output => ({ video: output, mimetype: 'video/mp4', fileName: 'converted.mp4' }));
