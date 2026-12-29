@@ -1,10 +1,9 @@
 const { Module } = require('../lib');
 const axios = require('axios');
-
 const he = require('he');
 const cheerio = require('cheerio')
 
-// ===== anime.js =====
+
 Module({
   command: 'anime',
   package: 'info',
@@ -112,7 +111,6 @@ Module({
   
 });
 
-// ===== lyrics.js =====
 Module({
   command: "lyrics",
   package: "info",
@@ -129,7 +127,6 @@ Module({
   });
 });
 
-// ===== weather.js =====
 Module({
   command: 'weather',
   package: 'info',
