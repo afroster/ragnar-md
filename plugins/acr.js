@@ -42,8 +42,10 @@ async function Shazam(buffer) {
 
 Module({
     command: "find",
+    aliases: ['acr','shazam'],
     package: "acrcloud",
-    description: "Identify and download songs"
+    description: "Identify and download songs",
+    usage: '<buffer>'
 })(async (message, match) => {
     if (!message.quoted) return message.send("_Reply to an audio or voice_");    
     const buffer = await message.quoted.download();
@@ -51,7 +53,7 @@ Module({
     const results = await Shazam(buffer);
     if (!results) return message.send("_No match_");
     const song = results[0];
-    const captiom = `*SHAZAM*
+    const captiom = `*SHazam*
 
 *${song.title}*
 
