@@ -1,4 +1,3 @@
-
 const {Module} = require('../lib');
 const acrcloud = require('acrcloud');
 const axios = require('axios');
