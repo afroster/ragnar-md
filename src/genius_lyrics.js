@@ -1,7 +1,12 @@
 const axios = require('axios');
 
-const http = axios.create({
-    timeout: 30000,
+/*
+
+Ragnar bot 
+@genius 
+*/
+
+const http = axios.create({timeout: 30000,
     headers: { 'User-Agent': 'RagnarBot (https://github.com/afroster/ragnar-md)' }
 });
 
@@ -12,14 +17,12 @@ const words = text => String(text || '')
     .replace(/\(.*?\)|\[.*?\]/g, ' ')
     .match(/[\p{L}\p{N}]+/gu) || [];
 
-// Every word of the title must be in what the person typed, or it is another song.
 const matches = (song, query) => {
     const typed = new Set(words(query));
     const title = words(song.title);
     return title.length > 0 && title.every(word => typed.has(word));
 };
 
-// Official Genius API. Needs a free token from https://genius.com/api-clients
 async function searchGenius(query, token) {
     const { data } = await http.get('https://api.genius.com/search', {
         params: { q: query },
@@ -39,7 +42,6 @@ async function searchGenius(query, token) {
 
 async function searchDeezer(query) {
     const { data } = await http.get('https://api.deezer.com/search', { params: { q: query, limit: 10 } });
-
     return (data.data || []).map(song => ({
         title: song.title,
         artist: song.artist?.name,
@@ -59,7 +61,6 @@ async function lyricsOf(song) {
     const found = (await searchLyrics({ track_name: song.title, artist_name: song.artist }))
         .filter(item => words(item.artistName).join(' ').includes(artist));
     if (!found.length) return null;
-
     const distance = item => song.duration ? Math.abs(item.duration - song.duration) : 0;
     return found.sort((a, b) => distance(a) - distance(b))[0].plainLyrics;
 }
@@ -70,19 +71,18 @@ async function findSongs(query, token) {
             const songs = await searchGenius(query, token);
             if (songs.length) return songs;
         } catch (error) {
-            console.error(`Genius search failed: ${error.message}`);
+            console.error(`${error.message}`);
         }
     }
 
     return searchDeezer(query).catch(error => {
-        console.error(`Song search failed: ${error.message}`);
+        console.error(`${error.message}`);
         return [];
     });
 }
 
 async function findLyrics(query, token = process.env.GENIUS_ACCESS_TOKEN) {
     const songs = (await findSongs(query, token)).filter(song => matches(song, query));
-
     for (const song of songs.slice(0, 3)) {
         const lyrics = await lyricsOf(song);
         if (lyrics) return { ...song, lyrics };
@@ -90,7 +90,6 @@ async function findLyrics(query, token = process.env.GENIUS_ACCESS_TOKEN) {
 
     const [first] = await searchLyrics({ q: query });
     if (!first) return null;
-
     return {
         title: first.trackName,
         artist: first.artistName,
