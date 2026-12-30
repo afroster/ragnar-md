@@ -2,6 +2,8 @@ const os = require('os');
 const { Module, commands, plugins } = require('../lib');
 const config = require('../config');
 const TextStyles = require('../lib/textfonts');
+const fs = require('fs');
+const path = require('path');
 
 Module({
     command: 'cmdinfo',
@@ -140,7 +142,6 @@ Module({
 })(async (message, match) => {
 
     const Func = {};
-
     Func.uptime = () => {
         const seconds = Math.floor((Date.now() - startedAt) / 1000);
         const days = Math.floor(seconds / 86400);
@@ -268,12 +269,11 @@ Module({
             return message.send(
                 `「 *CMD INFO* 」\n` +
                 `Name: ${found.command}\n` +
-                `Usage: ${found.usage}\n` +
-                `Aliases: ${found.aliases.join(', ')}\n` +
+                `Usage: ${found.command} ${found.usage || ''}\n` +
+                `Aliases: ${found.aliases.join(', ') || '-'}\n` +
                 `Package: ${found.package || 'general'}\n` +
-                `Description: ${found.description}\n` +
-                `Status: ${found.enabled ? 'Enabled' : 'Disabled'}\n` +
-                ``
+                `Description: ${found.description || '-'}\n` +
+                `Status: ${found.enabled ? 'Enabled' : 'Disabled'}`
             );
         }
 
@@ -283,14 +283,14 @@ Module({
     }
 
     const stats = Func.stats();
-    const mode = config.WORK_TYPE || process.env.WORK_TYPE;
+    const mode = config.WORK_TYPE;
     const version = require('../package.json').version;
 
     const time = new Date().toLocaleTimeString('en-ZA', {
         timeZone: 'Africa/Johannesburg'
     });
 
-    let menu = `╭───╼「 *RAGNAR-BOT* 」\n`;
+    let menu = `╭───╼「 *Ragnar-bot* 」\n`;
     menu += `┃ ⛥ User: ${styles.toMonospace(message.pushName || 'ragnar md')}\n`;
     menu += `┃ ⛥ Prefix: ${styles.toMonospace(config.prefix || '.')}\n`;
     menu += `┃ ⛥ Mode: ${styles.toMonospace(mode)}\n`;
@@ -303,22 +303,22 @@ Module({
     menu += `┃ ⛥ Host: ${styles.toMonospace(os.hostname())}\n`;
     menu += `┃ ⛥ RAM: ${styles.toMonospace(`${stats.ram} MB`)}\n`;
     menu += `┃ ⛥ CPU: ${styles.toMonospace(`${stats.cpu}%`)}\n`;
-    menu += `┃ ⛥ Commands: ${styles.toMonospace(stats.commands)}\n`;
-    menu += `┃ ⛥ Enabled: ${styles.toMonospace(stats.enabled)}\n`;
-    menu += `┃ ⛥ Disabled: ${styles.toMonospace(stats.disabled)}\n`;
-    menu += `┃ ⛥ Packages: ${styles.toMonospace(packages.length)}\n`;
+    menu += `┃ ⛥ Commands: ${styles.toMonospace(String(stats.commands))}\n`;
+    menu += `┃ ⛥ Enabled: ${styles.toMonospace(String(stats.enabled))}\n`;
+    menu += `┃ ⛥ Disabled: ${styles.toMonospace(String(stats.disabled))}\n`;
+    menu += `┃ ⛥ Packages: ${styles.toMonospace(String(packages.length))}\n`;
     menu += `╰──────────────╼\n\n`;
 
     for (const pack of packages) {
         menu += Func.packageMenu(pack, grouped[pack]) + '\n\n';
     }
 
-    menu += `*${styles.toMonospace('Ragnar')}*\n`;
+    menu += `*${styles.toMonospace('Ragnar bot')}*\n`;
     menu += `_Made with ❤️_`;
 
-    return message.send(menu.trim());
+    return message.send({
+        image: fs.readFileSync(path.join(process.cwd(), 'src/images/ragnar.jpg')),
+        caption: menu.trim()
+    });
 });
-
-        
-
-          
+                
