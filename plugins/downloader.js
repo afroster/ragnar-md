@@ -1,7 +1,6 @@
 const { Module } = require('../lib');
 const axios = require('axios');
 
-const SongFinder = require('../lib/Class/class');
 const fs = require('node:fs/promises');
 const aptoide = require('../src/Aptoide');
 const UrlUtil = require('../lib/UrlUtil');
@@ -15,6 +14,12 @@ Module({
   description: 'Download a song pack',
 })(async (message, match) => {
   if (!match) return await message.send('_Provide album name_');
+  let SongFinder;
+  try {
+    SongFinder = require('../lib/Class/class');
+  } catch {
+    return await message.send('_Album downloader is not installed on this bot_');
+  }
   const finder = new SongFinder();
   const result = await finder.main(match);
   if (!result?.zip) return await message.send('not found');

@@ -4,7 +4,7 @@ const toFile = item => item.is_video && item.video_url
     ? { type: 'video', urls: [item.video_url] }
     : { type: 'image', urls: [item.display_url] };
 
-unction readPost(html) {
+function readPost(html) {
     const context = html.match(/"contextJSON":("(?:[^"\\]|\\.)*")/);
     const post = context && JSON.parse(JSON.parse(context[1])).gql_data?.shortcode_media;
     if (!post) throw new Error('Instagram did not show that post, It may be private or deleted');
