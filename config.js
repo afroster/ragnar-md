@@ -14,5 +14,6 @@ module.exports = {
     maxFileSize: parseInt(env.MAX_FILE_SIZE) || 100 * 1024 * 1024,
     maxMovieSize: parseInt(env.MAX_MOVIE_SIZE) || 700 * 1024 * 1024,
     timezone: env.TIMEZONE || 'Africa/Johannesburg',
-    WORK_TYPE: (env.WORK_TYPE || env.WORKTYPE || 'private').toLowerCase()
+    WORK_TYPE: (env.WORK_TYPE || env.WORKTYPE || 'private').toLowerCase(),
+    BUTTONS: (env.BUTTONS || 'true').toLowerCase() !== 'false'
 };

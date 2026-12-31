@@ -112,7 +112,7 @@ Module({ on: 'text' })(async message => {
         if (!pkgN) {
             return message.send('_Invalid_');
         }try {
-            const app = await aptoide.getApp(packageName);
+            const app = await aptoide.getApp(pkgN);
             if (!app) return;
             const details = [
                 `Name: ${app.name}`,
@@ -145,11 +145,11 @@ if (
     ) {
         if (choice !== '1') return;
         const pkgN = getPackage(caption);
-        if (!pkhN) {
+        if (!pkgN) {
             return message.send('_missin info_');
         }try {
             await message.send('_Downloading..._');
-            const result = await aptoide.download(pkgM);
+            const result = await aptoide.download(pkgN);
             if (!result?.path) return;
             const apk = await fs.readFile(result.path);
             return message.send(apk, {
@@ -275,6 +275,16 @@ _Reply with 1 or 2_`;
     await message.send(Buffer.from(thumb.data), {
         caption,
         quoted: message
+    });
+
+    const p = require('../config').prefix || '.';
+    await message.sendButtons({
+        text: `*${data.title || match}*`,
+        footer: 'Or reply 1 / 2 to the image',
+        buttons: [
+            { text: 'Audio', id: `${p}ytmget audio ${url}` },
+            { text: 'MP3 Document', id: `${p}ytmget doc ${url}` }
+        ]
     });
 });
 
