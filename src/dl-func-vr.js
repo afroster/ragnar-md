@@ -1,9 +1,3 @@
-// Setup: npm install youtube-dl-exec megajs
-// Keep mediafire.js and gdrive.js in the same folder.
-// Also needed: Node.js 22 or newer, ffmpeg, and Python 3.11+ (not on Windows).
-// Only download things you own or have permission to download.
-//
-// Command line: node downloaders.js COMMAND "LINK OR SEARCH WORDS"
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -12,24 +6,11 @@ const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 const run = promisify(require("node:child_process").execFile);
 
-const BROWSER =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
-
-// Every function takes (input, options) and returns:
-//   { title, link, files: [{ file, name, size, sizeText, mimetype, link }], ...extra details }
-// Options for all of them:
-//   download   false returns only the details and links (default true)
-//   folder     where to save files (default "downloads")
-//   maxSizeMB  refuse files bigger than this (default no limit)
-
-// ---------- Apps and games (F-Droid: free, open-source Android apps) ----------
-
-/** apk("vlc"), apk("org.videolan.vlc") or an F-Droid link. */
+const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
 async function apk(input, options) {
   return getApp(await findApps(input), options);
 }
 
-/** game("chess"): same as apk, but only finds games. */
 async function game(input, options) {
   const games = await listGames();
   const found = (await findApps(input)).filter((app) => games.has(app.id));
@@ -42,7 +23,7 @@ async function findApps(input) {
     text.match(/f-droid\.org\/(?:[\w-]+\/)?packages\/([\w.]+)/)?.[1] ??
     text.match(/^[a-z]\w*(?:\.\w+)+$/i)?.[0];
   if (id) return [{ id }];
-  const { apps } = await getJson(`https://search.f-droid.org/api/search_apps?q=${encodeURIComponent(text)}`);
+  const { apps } = await getJson(`https://search.f-droid.org/api/search_apps?q=${text}`);
   return apps.map((app) => ({ id: app.url.split("/packages/")[1].replace(/\/$/, ""), name: app.name, about: app.summary }));
 }
 
@@ -50,11 +31,11 @@ async function getApp(found, options) {
   if (!found.length) throw new Error("Nothing found on F-Droid. It only has free, open-source apps.");
   const [app, ...others] = found;
   const info = await getJson(`https://f-droid.org/api/v1/packages/${app.id}`).catch((error) => {
-    throw error.status === 404 ? new Error("That app is not on F-Droid.") : error;
+  throw error.status === 404 ? new Error("That app is not on F-Droid") : error;
   });
   const version =
     info.packages.find((item) => item.versionCode === info.suggestedVersionCode) ?? info.packages[0];
-  if (!version) throw new Error("That app has no download.");
+  if (!version) throw new Error("That app has no download");
   const title = app.name ?? app.id;
   const link = `https://f-droid.org/repo/${app.id}_${version.versionCode}.apk`;
   const files = [{ link, name: `${title} ${version.versionName}.apk`, mimetype: "application/vnd.android.package-archive" }];
@@ -74,26 +55,21 @@ async function listGames() {
       if (!html.includes(`${category}${page + 1}/`)) break;
     }
   }));
-  if (!list.size) throw new Error("The list of games could not be read. Try again later.");
+  if (!list.size) throw new Error("The list of games could not be read. Try again later");
   gamesCache = { time: Date.now(), list };
   return list;
 }
 
-// ---------- Books (Project Gutenberg: free, out-of-copyright books) ----------
-
-/** book("sherlock holmes") or a Gutenberg link. options.format: "epub" (default) or "txt". */
 async function book(input, options = {}) {
   const text = needText(input, "a book name");
   const format = options.format ?? "epub";
   const type = { epub: "application/epub+zip", txt: "text/plain" }[format];
   if (!type) throw new Error('format must be "epub" or "txt".');
-
   const id = text.match(/gutenberg\.org\/(?:ebooks|files|cache\/epub)\/(\d+)/)?.[1];
   const query = id ? `ids=${id}` : `search=${encodeURIComponent(text)}`;
   const { results } = await getJson(`https://gutendex.com/books/?${query}`);
   const usable = results.filter((item) => Object.keys(item.formats).some((key) => key.startsWith(type)));
-  if (!usable.length) throw new Error("Book not found. Only free, out-of-copyright books are available.");
-
+  if (!usable.length) throw new Error("Book not found. Only free, out-of-copyright books are available");
   const [found, ...others] = usable;
   const link = Object.entries(found.formats).find(([key]) => key.startsWith(type))[1];
   const details = {
@@ -107,12 +83,6 @@ async function book(input, options = {}) {
   return finish(details, [{ link, name: `${found.title}.${format}`, mimetype: type }], options);
 }
 
-// ---------- Code (GitHub) ----------
-
-/**
- * github("owner/project"), a GitHub link, or search words: the project as a ZIP.
- * options.release: true gets the files of the newest release; text gets only matching files, such as ".apk".
- */
 async function github(input, options = {}) {
   const text = needText(input, "a project name or GitHub link");
   const place = text.match(/^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/)?([\w-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i);
@@ -123,7 +93,7 @@ async function github(input, options = {}) {
       throw error.status === 404 ? new Error("Project not found, or it is private.") : error;
     });
   } else {
-    const { items } = await getJson(`https://api.github.com/search/repositories?per_page=10&q=${encodeURIComponent(text)}`);
+    const { items } = await getJson(`https://api.github.com/search/repositories?per_page=10&q=${text}`);
     if (!items.length) throw new Error("No project found.");
     [repo, ...others] = items;
   }
@@ -153,9 +123,6 @@ async function github(input, options = {}) {
   return finish(details, [{ link, name: `${repo.name}-${branch}.zip`, mimetype: "application/zip" }], options);
 }
 
-// ---------- Cloud files ----------
-
-/** file(link): MediaFire, Google Drive, Dropbox, Pixeldrain or MEGA. */
 async function file(input, options = {}) {
   const url = readLink(input);
   if (isHost(url, "mediafire.com")) return fromOwnFile(require("./mediafire").mediafire, input, options);
@@ -201,9 +168,6 @@ async function mega(url, options) {
   return finish(details, [{ ...info, open: () => item.download() }], options);
 }
 
-// ---------- GIFs and stickers ----------
-
-/** gif("cat"): a free GIF from Wikimedia Commons. */
 async function gif(input, options) {
   const text = needText(input, "search words");
   const query = new URLSearchParams({
@@ -234,70 +198,20 @@ async function gif(input, options) {
   return finish(details, [{ link: first.url, name: first.title, size: first.size, mimetype: "image/gif" }], options);
 }
 
-/**
- * sticker(media): makes a WhatsApp-size WebP sticker from a picture, GIF or video.
- * media is the Buffer your bot received, or the path of a file your bot saved.
- * Never pass text typed by a user as the path.
- */
-async function sticker(media, options = {}) {
-  const folder = path.resolve(options.folder ?? "downloads");
-  await fs.promises.mkdir(folder, { recursive: true });
-  const source = Buffer.isBuffer(media) ? path.join(folder, `${crypto.randomUUID()}.part`) : path.resolve(String(media));
-  if (Buffer.isBuffer(media)) await fs.promises.writeFile(source, media);
-  const target = path.join(folder, `sticker-${crypto.randomUUID().slice(0, 8)}.webp`);
-
-  try {
-    const { stdout } = await run("ffprobe", [
-      "-v", "error", "-select_streams", "v:0", "-count_packets",
-      "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", source,
-    ]);
-    const moving = Number.parseInt(stdout, 10) > 1;
-    const limit = (moving ? 500 : 100) * 1024; // WhatsApp's sticker limits
-    for (const [quality, fps] of [[75, 15], [50, 12], [30, 10], [15, 8], [5, 6]]) {
-      await run("ffmpeg", [
-        "-y", "-v", "error", ...(moving ? ["-t", "6"] : []), "-i", source, "-an",
-        "-vf", `${moving ? `fps=${fps},` : ""}scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:-1:-1:color=0x00000000`,
-        ...(moving ? [] : ["-frames:v", "1"]),
-        "-c:v", moving ? "libwebp_anim" : "libwebp", "-quality", String(quality), "-loop", "0", target,
-      ]);
-      const { size } = await fs.promises.stat(target);
-      if (size <= limit) {
-        const item = { file: target, name: path.basename(target), size, sizeText: readableSize(size), mimetype: "image/webp", link: null };
-        return { title: "Sticker", link: null, animated: moving, files: [item] };
-      }
-    }
-    throw new Error("too big");
-  } catch (error) {
-    await fs.promises.rm(target, { force: true });
-    if (error.code === "ENOENT") throw new Error("Stickers need ffmpeg. Install it and try again.");
-    if (error.message === "too big") throw new Error("That is too detailed for a sticker. Try a shorter one.");
-    throw new Error("That file is not a picture, GIF or video.");
-  } finally {
-    if (Buffer.isBuffer(media)) await fs.promises.rm(source, { force: true });
-  }
-}
-
-// ---------- Social media (public posts only) ----------
-
-/** reddit(link): the video or pictures of a post. */
 async function reddit(input, options) {
   let url = readLink(input);
   if (!isHost(url, "reddit.com", "redd.it")) throw new Error("That is not a valid Reddit link.");
   if (/\/s\/\w+/.test(url.pathname) || isHost(url, "redd.it")) {
-    url = new URL((await request(url.href)).url); // short share links
-  }
+  url = new URL((await request(url.href)).url); 
   const post = url.pathname.match(/\/r\/[\w-]+\/comments\/\w+/)?.[0] ?? url.pathname.match(/\/user\/[\w-]+\/comments\/\w+/)?.[0];
   if (!post) throw new Error("Send a link to one Reddit post.");
-
   const html = await getText(`https://embed.reddit.com${post}/`);
   const info = await getJson(`https://www.reddit.com/oembed?url=https://www.reddit.com${post}/`).catch(() => ({}));
   const details = { title: info.title ?? "Reddit post", link: `https://www.reddit.com${post}/`, author: info.author_name ?? null };
-
   const packed = html.match(/packaged-media-json="([^"]+)"/)?.[1];
   const videos = packed ? JSON.parse(unescapeHtml(packed)).playbackMp4s?.permutations ?? [] : [];
   const best = videos.map((item) => item.source).sort((a, b) => b.dimensions.height - a.dimensions.height)[0];
   if (best) return finish(details, [{ link: best.url, name: `${details.title}.mp4`, mimetype: "video/mp4" }], options);
-
   const pictures = new Set(html.match(/https:\/\/(?:i|preview)\.redd\.it\/[\w-]+\.(?:jpe?g|png|gif|webp)/g)
     ?.map((link) => `https://i.redd.it/${link.split("/").at(-1).split("-").at(-1)}`));
   if (!pictures.size) throw new Error("This post has no video or picture, or it is private.");
@@ -305,14 +219,11 @@ async function reddit(input, options) {
   return finish(details, files, options);
 }
 
-/** threads(link): the videos and pictures of a post. */
 async function threads(input, options) {
   const url = readLink(input);
   const code = url.pathname.match(/\/(?:post|t)\/([\w-]+)/)?.[1];
   if (!isHost(url, "threads.net", "threads.com") || !code) throw new Error("Send a link to one Threads post.");
-
   const html = await getText(`https://www.threads.net/t/${code}/embed`, {});
-  // Keep only the post's own media, not profile pictures.
   const media = html.split(/class="[^"]*(?:SoloMediaContainer|MediaScrollImageContainer|SingleInnerMediaContainer)/).slice(1).join(" ");
   const videos = [...media.matchAll(/<(?:source|video)[^>]*\bsrc="([^"]+)"/g)].map((match) => unescapeHtml(match[1]));
   const pictures = [...media.matchAll(/<img[^>]*\bsrc="([^"]+)"/g)]
@@ -326,7 +237,6 @@ async function threads(input, options) {
   return finish({ title: `Threads post ${code}`, link: `https://www.threads.com/t/${code}` }, files, options);
 }
 
-/** snapchat(link): a public Spotlight video. */
 async function snapchat(input, options) {
   const url = readLink(input);
   if (!isHost(url, "snapchat.com")) throw new Error("That is not a valid Snapchat link.");
@@ -337,9 +247,6 @@ async function snapchat(input, options) {
   return finish(details, [{ link: video.contentUrl, name: `${details.title}.mp4`, mimetype: "video/mp4" }], options);
 }
 
-// ---------- Music ----------
-
-/** soundcloud(link): MP3 of songs the artist lets people download. */
 async function soundcloud(input, options = {}) {
   let url = readLink(input);
   if (!isHost(url, "soundcloud.com")) throw new Error("That is not a valid SoundCloud link.");
@@ -348,7 +255,6 @@ async function soundcloud(input, options = {}) {
   const data = (await page.text()).match(/__sc_hydration = (\[.*?\]);<\/script>/s)?.[1];
   const song = data && JSON.parse(data).find((item) => item.hydratable === "sound")?.data;
   if (!song) throw new Error("Send a link to one public SoundCloud song.");
-
   const allowed = song.downloadable || /^(cc-|no-rights)/.test(song.license ?? "");
   const details = {
     title: song.title,
@@ -361,7 +267,6 @@ async function soundcloud(input, options = {}) {
   };
   if (options.download === false) return { ...details, files: [] };
   if (!allowed) throw new Error(`The artist has not allowed downloads. Listen here: ${song.permalink_url}`);
-
   const folder = path.resolve(options.folder ?? "downloads");
   const temporary = path.join(folder, crypto.randomUUID());
   try {
@@ -381,7 +286,6 @@ async function soundcloud(input, options = {}) {
   }
 }
 
-/** spotify(link): song, album or playlist details and the cover. Spotify's music is protected. */
 async function spotify(input, options) {
   const url = readLink(input);
   const [, type, id] = url.pathname.match(/\/(track|album|playlist|artist|episode|show)\/(\w+)/) ?? [];
@@ -404,7 +308,6 @@ async function spotify(input, options) {
   return finish(details, cover ? [{ link: cover, name: `${details.title} cover.jpg`, mimetype: "image/jpeg" }] : [], options);
 }
 
-/** audiomack(link): song or album details and the cover. Audiomack only allows downloads in its own app. */
 async function audiomack(input, options) {
   const url = readLink(input);
   if (!isHost(url, "audiomack.com") || !/\/(song|album|playlist)\//.test(url.pathname)) {
@@ -427,8 +330,6 @@ async function audiomack(input, options) {
   return finish(details, link ? [{ link, name: `${info.name} cover${path.extname(new URL(link).pathname)}` }] : [], options);
 }
 
-// ---------- Helpers ----------
-
 function needText(input, what) {
   const text = String(input ?? "").trim();
   if (!text) throw new Error(`Send ${what}.`);
@@ -445,24 +346,23 @@ function readLink(input) {
 }
 
 const isHost = (url, ...hosts) => hosts.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`));
-
 async function request(link, headers = { "user-agent": BROWSER, "accept-language": "en" }) {
   let response;
   const waiting = new AbortController();
-  const timer = setTimeout(() => waiting.abort(), 30_000); // only limits the wait for an answer, not the download
+  const timer = setTimeout(() => waiting.abort(), 30_000); 
   try {
     response = await fetch(link, { headers, signal: waiting.signal });
   } catch {
-    throw new Error(`${new URL(link).hostname} did not answer. Try again later.`);
+    throw new Error(`${new URL(link).hostname} did not answer. Try again later`);
   } finally {
     clearTimeout(timer);
   }
   if (!response.ok) {
     await response.body?.cancel();
     const reason =
-      response.status === 404 ? "Not found. It may be deleted or private."
-      : [403, 429].includes(response.status) ? `${new URL(link).hostname} is blocking this computer or server. Try again later.`
-      : `${new URL(link).hostname} answered with error ${response.status}.`;
+      response.status === 404 ? "Not found. It may be deleted or private"
+      : [403, 429].includes(response.status) ? `${new URL(link).hostname} is blocking this computer or server. Try again later`
+      : `${new URL(link).hostname} answered with error ${response.status}`;
     throw Object.assign(new Error(reason), { status: response.status });
   }
   return response;
@@ -470,18 +370,14 @@ async function request(link, headers = { "user-agent": BROWSER, "accept-language
 
 const getText = async (link, headers) => (await request(link, headers)).text();
 const getJson = async (link) => (await request(link, { "user-agent": "bot-downloaders/1.0", accept: "application/json" })).json();
-
 const unescapeHtml = (text) =>
   text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-
-// Reads the public details that websites publish for search engines.
 function readDetails(html, ...types) {
   for (const [, json] of html.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)) {
     try {
       const found = [JSON.parse(json)].flat().find((item) => types.includes(item["@type"]));
       if (found) return found;
     } catch {
-      // Skip details that cannot be read.
     }
   }
   return null;
@@ -498,7 +394,6 @@ function checkSize(bytes, maxSizeMB = Infinity) {
   if (bytes > maxSizeMB * 1024 * 1024) throw new Error(`The file is too big (limit is ${maxSizeMB} MB).`);
 }
 
-// Saves the files one by one. If one fails, the ones already saved are removed.
 async function finish(details, wanted, { download = true, folder = "downloads", maxSizeMB } = {}) {
   const files = [];
   try {
@@ -518,7 +413,6 @@ async function finish(details, wanted, { download = true, folder = "downloads", 
   return { ...details, files };
 }
 
-// Saves to a temporary name first, so a failed download never leaves a broken file.
 async function save(item, folder, maxSizeMB) {
   let stream;
   let { mimetype } = item;
@@ -560,7 +454,6 @@ async function save(item, folder, maxSizeMB) {
   }
 }
 
-// Cleans the name and adds (1), (2)... instead of replacing an existing file.
 function freePath(folder, name) {
   const { name: rawBase, ext } = path.parse(name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/^\.+|[. ]+$/g, ""));
   const base = [...rawBase].slice(0, 50).join("").replace(/[. ]+$/, "") || "file";
@@ -569,9 +462,8 @@ function freePath(folder, name) {
   return target;
 }
 
-const commands = { apk, game, book, github, file, gif, sticker, reddit, threads, snapchat, soundcloud, spotify, audiomack };
+const commands = { apk, game, book, github, file, gif, reddit, threads, snapchat, soundcloud, spotify, audiomack };
 module.exports = commands;
-
 if (require.main === module) {
   const [command, ...words] = process.argv.slice(2);
   const start = Object.hasOwn(commands, command ?? "") ? commands[command](words.join(" ")) : Promise.reject(new Error(`Commands: ${Object.keys(commands).join(", ")}`));
