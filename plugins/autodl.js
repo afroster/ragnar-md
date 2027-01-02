@@ -1,7 +1,6 @@
 const { Module, plugins } = require('../lib');
 const autodl = require('../lib/autodl');
 const { sites, siteFor } = require('../src/sites');
-const { sendMenu, menuText } = require('../lib/menus');
 
 const tl = '*AUTO DOWNLOAD*';
 const names = Object.keys(sites);
@@ -15,13 +14,13 @@ const panel = row => [
     ...names.map((site, index) => `${index + 1}. ${sites[site].name} ${mark(row[site])}`),
     `${names.length + 1}. Turn auto dl ${row.enabled ? 'off' : 'on'}`,
     '',
-    '_Send a number to change it_'
+    '_Use .autodl <site> on/off or .autodl on/off_'
 ].join('\n');
 async function mayManage(message) {
 if (message.isGroup) await message.loadGroupInfo();
 return plugins.isOwner(message) || message.isAdmin === true;}
 async function save(message, values) {
-return sendMenu(message, panel(await autodl.change(message, values)));
+return message.send(panel(await autodl.change(message, values)));
 }
 
 Module({
@@ -34,7 +33,7 @@ Module({
     if (!await mayManage(message)) return;
     const [first, second] = (match || '').toLowerCase().split(/\s+/);
     const site = siteFor(first);
-    if (!first) return sendMenu(message, panel(autodl.get(message)));
+    if (!first) return message.send(panel(autodl.get(message)));
     if (first === 'on' || first === 'off') return save(message, { enabled: first === 'on' });
     if (site && (second === 'on' || second === 'off')) return save(message, { [site]: second === 'on' });
     if (first === 'list' || first === 'stop') {
@@ -53,14 +52,4 @@ Module({
         '*.autodl list* - chats where it is on',
         '*.autodl stop* - turn it off everywhere'
     ].join('\n'));
-});
-
-Module({ on: 'text' })(async message => {
-    if (!menuText(message).startsWith(tl)) return;
-    const choice = Number(message.body.trim());
-    if (!Number.isInteger(choice) || choice < 1 || choice > names.length + 1) return;
-    if (!await mayManage(message)) return;
-    const row = autodl.get(message);
-    const key = names[choice - 1] || 'enabled';
-    await save(message, { [key]: !row[key] });
 });
