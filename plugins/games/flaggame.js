@@ -3,6 +3,7 @@
 */
 
 const axios = require('axios');
+const text = require('../../lib/lang').plugins.games.flag;
 
 const games = new Map();
 const scores = new Map();
@@ -77,7 +78,7 @@ const getFlag = async country => {
 
 const startGame = async (message, chat) => {
     if (games.has(chat)) {
-        return message.send('_gne already in_');
+        return message.send(text.running);
     }
 
     const country = getRandom(countries);
@@ -95,17 +96,7 @@ const startGame = async (message, chat) => {
         const flag = await getFlag(country);
         if (games.get(chat) !== game) return;
         await message.send(flag, {
-            caption: `*Guess*
-
-*Time*: 30sc
-
-*Reward*: 10p
-
-Reply with the country n
-
-Cmds:
-.flaghint - Get a hint
-.flagstop - Stop the g`,
+            caption: text.guess_caption,
             quoted: message
         });
 
@@ -118,7 +109,7 @@ Cmds:
             games.delete(chat);
         }
 
-        return message.send('_Try again_');
+        return message.send(text.try_again);
     }
 };
 
@@ -131,7 +122,7 @@ const endGame = async (chat, game, reveal = true) => {
 
     if (reveal) {
         await game.message.send(
-            `*TimeS UP*\n\nCorrect answer:*${game.country.name}*`
+            text.time_up(game.country.name)
         );
     }
 };

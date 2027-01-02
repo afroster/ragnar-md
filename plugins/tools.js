@@ -1,18 +1,19 @@
-const { Module } = require('../lib');
+const { Module, lang } = require('../lib');
 const axios = require('axios');
 const fs = require('fs');
 const converter = require('../lib/converter')
+const text = lang.plugins.tools;
 
 
 Module({
   command: 'get',
   package: 'tools',
-  description: 'Download file, image, video, audio, etc',
+  description: text.get_desc,
 })(async (message, match) => {
   const input = match || message.quoted?.text || '';
-  if (!input) return await message.send('_url required_');
+  if (!input) return await message.send(text.url_required);
   const url = (input.match(/https?:\/\/[^\s]+/) || [])[0];
-  if (!url) return await message.send('_Invalid URL_');
+  if (!url) return await message.send(text.invalid_url);
   const config = {
     method: 'get',
     url,
@@ -26,7 +27,7 @@ Module({
   const data = Buffer.from(res.data);
   let type = res.headers['content-type'] || '';
   const size = parseInt(res.headers['content-length'] || data.length);
-  if (size > 100 * 1024 * 1024) return await message.send('_File too large_');
+  if (size > 100 * 1024 * 1024) return await message.send(text.too_large);
   const extMap = {
     'image/jpeg': '.jpg','image/png': '.png','image/gif': '.gif','image/webp': '.webp',
     'audio/mpeg': '.mp3','audio/mp4': '.m4a','audio/ogg': '.ogg',
@@ -60,12 +61,12 @@ Module({
 Module({
   command: "getcmd",
   package: "tools",
-  description: "Get file source code"
+  description: text.getcmd_desc
 })(async (message, match) => {
   if (!message.fromMe) return;
-  if (!match) return await message.send("_Give a file path, e.g. `plugins/ping.js`_");
+  if (!match) return await message.send(text.file_path);
   const file = match.trim();
-  if (!fs.existsSync(file)) return await message.send("_File not found_");
+  if (!fs.existsSync(file)) return await message.send(text.file_not_found);
   const data = fs.readFileSync(file, "utf8");
   if (data.length > 4000) {
   return await message.send({document: Buffer.from(data), mimetype: "text/plain",fileName: file.split("/").pop()});}
@@ -76,10 +77,10 @@ Module({
 Module({
   command: 'ssweb',
   package: 'tools',
-  description: 'Full-page web screenshot'
+  description: text.ssweb_desc
 })(async (message, match) => {
   let url = match?.trim() || message.quoted?.body?.trim();
-  if (!/^https?:\/\//i.test(url)) return await message.send('_ssweb <url> or reply to url_');
+  if (!/^https?:\/\//i.test(url)) return await message.send(text.ssweb_usage);
   const link = `https://image.thum.io/get/width/1200/crop/900/fullpage/${url}`;
   const img = (await axios.get(link, { responseType: 'arraybuffer' })).data;
   await message.send({ image: img });
@@ -89,21 +90,21 @@ Module({
 Module({
   command: 'short',
   package: 'tools',
-  description: 'Shorten a url using tinyurl',
+  description: text.short_desc,
 })(async (message, match) => {
   const url = (match || message.quoted?.text || '').trim();
-  if (!url || !url.startsWith('http')) return await message.send('_valid url required_');
+  if (!url || !url.startsWith('http')) return await message.send(text.valid_url);
   const res = await axios.get(`https://tinyurl.com/api-create.php?url=${url}`);
-  await message.send(`*short:*\n${res.data}`);
+  await message.send(text.short_url(res.data));
 });
 
 Module({
   command: 'qr',
   package: 'tools',
-  description: 'Generate QR code',
+  description: text.qr_desc,
 })(async (message, match) => {
   const text = match || message.quoted?.text;
-  if (!text) return await message.send('_text required_');
+  if (!text) return await message.send(lang.plugins.tools.text_required);
   const img = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${text}`;
   await message.send({ image: { url: img } }, { quoted: message });
 });
@@ -111,29 +112,29 @@ Module({
 Module({
   command: 'calc',
   package: 'tools',
-  description: 'Solve math expressions',
+  description: text.calc_desc,
 })(async (message, match) => {
-if (!match) return await message.send('_expression required_');
+if (!match) return await message.send(text.expression_required);
 try {const result = eval(match.replace(/[^-()\d/*+.]/g, ''));
-await message.send(`*answer*:\n\n*${result}*`);
+await message.send(text.answer(result));
 } catch {
-await message.send('_invalid_');
+await message.send(text.invalid);
 }});
 
 
 Module({
   command: 'tomp3',
   aliases: ['mp3'],
-  description: 'Convert replied video or audio to MP3',
+  description: text.tomp3_desc,
   package: 'tools'
 })(async (message) => {
   try {
     const { buffer, mimetype } = await converter.downloadQuotedMedia(message);
-    if (!/video|audio/.test(mimetype)) return message.send('Reply to a valid video or audio file');
+    if (!/video|audio/.test(mimetype)) return message.send(text.valid_media);
     const output = await converter.toMp3(buffer, mimetype);
     return message.send({ audio: output, mimetype: 'audio/mpeg', fileName: 'converted.mp3' });
   } catch (error) {
-    return message.send(`_Conversion failed: ${error.message}_`);
+    return message.send(text.conversion_failed(error.message));
   }
 });
 
@@ -141,30 +142,30 @@ const addMediaConverter = (command, aliases, description, converterName, sendOpt
   Module({ command, aliases, description, package: 'tools' })(async (message) => {
     try {
       const { buffer, mimetype } = await converter.downloadQuotedMedia(message);
-      if (!mimetype) return message.send('_Reply to a media file_');
+      if (!mimetype) return message.send(text.reply_media);
       const output = await converter[converterName](buffer, mimetype);
       return message.send(sendOptions(output));
     } catch (error) {
-      return message.send(`_${error.message}_`);
+      return message.send(text.converter_error(error.message));
     }
   });
 };
 
-addMediaConverter('tomp4', ['mp4'], 'Convert replied media to MP4', 'toMp4',
+addMediaConverter('tomp4', ['mp4'], text.converter_desc.tomp4, 'toMp4',
   output => ({ video: output, mimetype: 'video/mp4', fileName: 'converted.mp4' }));
-addMediaConverter('tomov', ['mov'], 'Convert replied video to MOV', 'toMov',
+addMediaConverter('tomov', ['mov'], text.converter_desc.tomov, 'toMov',
   output => ({ video: output, mimetype: 'video/quicktime', fileName: 'converted.mov' }));
-addMediaConverter('towav', ['wav'], 'Convert replied audio to WAV', 'toWav',
+addMediaConverter('towav', ['wav'], text.converter_desc.towav, 'toWav',
   output => ({ audio: output, mimetype: 'audio/wav', fileName: 'converted.wav' }));
-addMediaConverter('toogg', ['ogg'], 'Convert replied audio to OGG', 'toOgg',
+addMediaConverter('toogg', ['ogg'], text.converter_desc.toogg, 'toOgg',
   output => ({ audio: output, mimetype: 'audio/ogg', fileName: 'converted.ogg' }));
-addMediaConverter('togif', ['gif'], 'Convert replied media to GIF', 'toGif',
+addMediaConverter('togif', ['gif'], text.converter_desc.togif, 'toGif',
   output => ({ document: output, mimetype: 'image/gif', fileName: 'converted.gif' }));
-addMediaConverter('topng', ['png'], 'Convert replied media to PNG', 'toPng',
+addMediaConverter('topng', ['png'], text.converter_desc.topng, 'toPng',
   output => ({ image: output, mimetype: 'image/png', fileName: 'converted.png' }));
-addMediaConverter('tojpg', ['jpg', 'jpeg'], 'Convert replied image to JPG', 'toJpg',
+addMediaConverter('tojpg', ['jpg', 'jpeg'], text.converter_desc.tojpg, 'toJpg',
   output => ({ image: output, mimetype: 'image/jpeg', fileName: 'converted.jpg' }));
-addMediaConverter('towebp', ['webp'], 'Convert replied media to WebP', 'toWebp',
+addMediaConverter('towebp', ['webp'], text.converter_desc.towebp, 'toWebp',
   output => ({ image: output, mimetype: 'image/webp', fileName: 'converted.webp' }));
-addMediaConverter('tovideo', ['video'], 'Convert replied GIF or sticker to MP4', 'toVideo',
+addMediaConverter('tovideo', ['video'], text.converter_desc.tovideo, 'toVideo',
   output => ({ video: output, mimetype: 'video/mp4', fileName: 'converted.mp4' }));

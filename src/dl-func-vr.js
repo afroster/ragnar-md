@@ -218,6 +218,7 @@ async function reddit(input, options) {
   const files = [...pictures].map((link, index) => ({ link, name: `${details.title} ${index + 1}${path.extname(link)}`, notPage: true }));
   return finish(details, files, options);
 }
+}
 
 async function threads(input, options) {
   const url = readLink(input);

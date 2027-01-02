@@ -1,22 +1,23 @@
-const { Module } = require('../lib');
-const { findLyrics } = require('../src/genius');
+const { Module, lang } = require('../lib');
+const { findLyrics } = require('../src/genius_lyrics');
+const text = lang.plugins.genius;
 
 Module({
     command: 'genius',
     aliases: ['geniuslyrics'],
     package: 'search',
-    description: 'Get the full lyrics of a song',
-    usage: '<song/artist>'
+    description: text.desc,
+    usage: text.usage
 })(async (message, match) => {
     const query = match?.trim() || message.quoted?.text?.trim();
-    if (!query) return message.send('_genius blinding lights weeknd');
+    if (!query) return message.send(text.query);
     const song = await findLyrics(query);
-    if (!song) return message.send(`_Not found`);
+    if (!song) return message.send(text.not_found);
     const details = [
         `🎵*${song.title}*`,
-        `*Artist:* ${song.artist}`,
-        song.album && `*Album:* ${song.album}`,
-        song.views && `*Genius views:* ${song.views.toLocaleString('en-US')}`,
+        text.artist(song.artist),
+        song.album && text.album(song.album),
+        song.views && text.views(song.views),
         song.url
     ].filter(Boolean).join('\n');
     const text = `${details}\n\n${song.lyrics}`;
