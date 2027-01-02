@@ -1,15 +1,16 @@
 const os = require('os');
-const { Module, commands, plugins } = require('../lib');
+const { Module, commands, plugins, lang } = require('../lib');
 const config = require('../config');
 const TextStyles = require('../lib/textfonts');
 const fs = require('fs');
 const path = require('path');
+const text = lang.plugins.menu;
 
 Module({
     command: 'cmdinfo',
     aliases: ['commandinfo'],
     package: 'general',
-    description: 'Show command information'
+    description: text.command_info_desc
 })(async (message, match) => {
 
     const Func = {};
@@ -25,29 +26,25 @@ Module({
     const query = match?.trim();
     if (!query) {
         return message.send(
-            `*HELP MENU*\n\n` +
-            `Usage: .cmdinfo command\n` +
-            `Example: .cmdinfo play\n\n` +
-            `Use .menu to view all commands`
+            text.help
         );
     }
 
     const plugin = Func.find(query);
     if (!plugin) {
-        return message.send(`Command "${query}" not found`);
+        return message.send(text.command_missing(query));
     }
 
     if (plugin.owner && !plugins.isOwner(message)) {
-        return message.send('This command is restricted to the owner');
+        return message.send(text.owner_only);
     }
 
     if (!plugin.enabled && !plugins.isOwner(message)) {
-        return message.send('This command is currently disabled');
+        return message.send(text.disabled);
     }
 
     return message.send(
-        `*${plugin.command}*\n\n` +
-        `${plugin.description || 'No descrip'}`
+        text.command_description(plugin.command, plugin.description || text.no_desc)
     );
 });
 
@@ -55,7 +52,7 @@ Module({
     command: 'list',
     aliases: ['cmdlist', 'commands'],
     package: 'general',
-    description: 'List available commands',
+    description: text.list_desc,
     'cooldown': '5'
 })(async (message, match) => {
 
@@ -89,7 +86,7 @@ Module({
         )) {
             output += `┃ ${plugin.command}`;
             if (owner) {
-                output += ` [${plugin.enabled ? 'ON' : 'OFF'}]`;
+                output += ` [${text.package_status(plugin.enabled)}]`;
             }
 
             output += '\n';
@@ -110,17 +107,16 @@ Module({
 
         if (!pack) {
             return message.send(
-                `Package "${query}" not found\n\n` +
-                `Available packages:\n${packages.join('\n')}`
+                text.package_missing(query, packages.join('\n'))
             );
         }
 
         return message.send(Func.render(pack, grouped[pack]));
     }
 
-    let output = `╭───╼「 *COMMAND LIST* 」\n`;
-    output += `┃ Total: ${available.length}\n`;
-    output += `┃ Packages: ${packages.length}\n`;
+    let output = `╭───╼「 ${text.command_list_header} 」\n`;
+    output += `${text.count(available.length)}\n`;
+    output += `${text.packages_count(packages.length)}\n`;
     output += `╰──────────────╼\n\n`;
 
     for (const pack of packages) {
@@ -137,7 +133,7 @@ Module({
     command: 'menu',
     package: 'general',
     aliases: ['h', 'help'],
-    description: 'Show commands, packages and bot information',
+    description: text.menu_desc,
     cooldown: '5',
 })(async (message, match) => {
 
@@ -216,10 +212,10 @@ Module({
         );
 
         if (!results.length) {
-            return `*NOT FOUND*\n\nNo command or package matching "${query}"\n\n*Available Packages:*\n${packages.map(name => `┃ ${name}`).join('\n')}`;
+            return `${text.not_found_header}\n\n${text.no_match(query)}\n\n${text.available_packages}\n${packages.map(name => `┃ ${name}`).join('\n')}`;
         }
 
-        let menu = `╭───╼「 *SEARCH* 」\n`;
+        let menu = `╭───╼「 ${text.search_header} 」\n`;
 
         for (const plugin of results) {
             menu += `┃ ${styles.toMonospace(plugin.command)}`;
@@ -229,7 +225,7 @@ Module({
             }
 
             menu += '\n';
-            menu += `┃ ${plugin.description || 'No description'}\n\n`;
+            menu += `┃ ${plugin.description || text.no_description}\n\n`;
         }
 
         menu += '╰──────────╼';
@@ -267,13 +263,13 @@ Module({
 
         if (found) {
             return message.send(
-                `「 *CMD INFO* 」\n` +
-                `Name: ${found.command}\n` +
-                `Usage: ${found.command} ${found.usage || ''}\n` +
-                `Aliases: ${found.aliases.join(', ') || '-'}\n` +
-                `Package: ${found.package || 'general'}\n` +
-                `Description: ${found.description || '-'}\n` +
-                `Status: ${found.enabled ? 'Enabled' : 'Disabled'}`
+                `${text.command_info_header}\n` +
+                `${text.name(found.command)}\n` +
+                `${text.usage(`${found.command} ${found.usage || ''}`)}\n` +
+                `${text.aliases(found.aliases.join(', ') || '-')}\n` +
+                `${text.package(found.package || 'general')}\n` +
+                `${text.description(found.description || '-')}\n` +
+                `${text.status(found.enabled ? text.enabled : text.disabled_status)}`
             );
         }
 
@@ -290,31 +286,31 @@ Module({
         timeZone: 'Africa/Johannesburg'
     });
 
-    let menu = `╭───╼「 *Ragnar-bot* 」\n`;
-    menu += `┃ ⛥ User: ${styles.toMonospace(message.pushName || 'ragnar md')}\n`;
-    menu += `┃ ⛥ Prefix: ${styles.toMonospace(config.prefix || '.')}\n`;
-    menu += `┃ ⛥ Mode: ${styles.toMonospace(mode)}\n`;
-    menu += `┃ ⛥ Time: ${styles.toMonospace(time)}\n`;
-    menu += `┃ ⛥ Uptime: ${styles.toMonospace(Func.uptime())}\n`;
-    menu += `┃ ⛥ Version: ${styles.toMonospace(version)}\n`;
+    let menu = `╭───╼「 ${text.bot_heading} 」\n`;
+    menu += `${text.user(styles.toMonospace(message.pushName || text.bot_name))}\n`;
+    menu += `${text.prefix(styles.toMonospace(config.prefix || '.'))}\n`;
+    menu += `${text.mode(styles.toMonospace(mode))}\n`;
+    menu += `${text.time(styles.toMonospace(time))}\n`;
+    menu += `${text.uptime(styles.toMonospace(Func.uptime()))}\n`;
+    menu += `${text.version(styles.toMonospace(version))}\n`;
     menu += `╰──────────────╼\n\n`;
 
-    menu += `╭───╼「 *SYSTEM INFO* 」\n`;
-    menu += `┃ ⛥ Host: ${styles.toMonospace(os.hostname())}\n`;
-    menu += `┃ ⛥ RAM: ${styles.toMonospace(`${stats.ram} MB`)}\n`;
-    menu += `┃ ⛥ CPU: ${styles.toMonospace(`${stats.cpu}%`)}\n`;
-    menu += `┃ ⛥ Commands: ${styles.toMonospace(String(stats.commands))}\n`;
-    menu += `┃ ⛥ Enabled: ${styles.toMonospace(String(stats.enabled))}\n`;
-    menu += `┃ ⛥ Disabled: ${styles.toMonospace(String(stats.disabled))}\n`;
-    menu += `┃ ⛥ Packages: ${styles.toMonospace(String(packages.length))}\n`;
+    menu += `╭───╼「 ${text.system_info} 」\n`;
+    menu += `${text.host(styles.toMonospace(os.hostname()))}\n`;
+    menu += `${text.ram(styles.toMonospace(`${stats.ram} MB`))}\n`;
+    menu += `${text.cpu(styles.toMonospace(`${stats.cpu}%`))}\n`;
+    menu += `${text.commands(styles.toMonospace(String(stats.commands)))}\n`;
+    menu += `${text.enabled_count(styles.toMonospace(String(stats.enabled)))}\n`;
+    menu += `${text.disabled_count(styles.toMonospace(String(stats.disabled)))}\n`;
+    menu += `${text.package_count(styles.toMonospace(String(packages.length)))}\n`;
     menu += `╰──────────────╼\n\n`;
 
     for (const pack of packages) {
         menu += Func.packageMenu(pack, grouped[pack]) + '\n\n';
     }
 
-    menu += `*${styles.toMonospace('Ragnar bot')}*\n`;
-    menu += `_Made with ❤️_`;
+    menu += `*${styles.toMonospace(text.signature)}*\n`;
+    menu += text.made_with_love;
 
     return message.send({
         image: fs.readFileSync(path.join(process.cwd(), 'src/images/ragnar.jpg')),

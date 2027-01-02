@@ -1,4 +1,5 @@
-const { Module } = require('../lib');
+const { Module, lang } = require('../lib');
+const text = lang.plugins.games;
 const axios = require('axios');
 const game = new Map();
 
@@ -13,7 +14,7 @@ Module({
     command: 'guessflag',
     aliases: ['gsflag'],
     package: 'games',
-    description: 'Play the guess the flag game'
+    description: text.flag_desc
 })(async (message) => {
     await startGame(message, message.from);
 });
@@ -22,10 +23,10 @@ Module({
 Module({
   command: 'animequiz',
   package: 'games',
-  description: 'Anime quiz game for groups only',
+  description: text.anime_desc,
 })(async (message, match) => {
   if (!message.isGroup) return;
-  if (game.has(message.from)) return await message.reply('_A quiz is already running_');
+  if (game.has(message.from)) return await message.reply(text.quiz_running);
   const count = Math.min(parseInt(match) || 6, 20);
   const quiz = new Quiz();
   const get = quiz.getRandom();
@@ -40,7 +41,15 @@ Module({
   };
   game.set(message.from, session);
   const options = get.options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
-  const content = `🎌 *Anime Quiz Game*\n\n🧠 *Question:*\n${get.question}\n\n🎯 *Options:*\n${options}\n\n❤️ *Lives:* ${session.lives}\n🏅 *Score:* ${session.score}\n📋 *Question:* ${session.total}/${session.max}\n\n*💬 Reply with the correct num (1-4)*`;
+  const content = text.quiz_message(
+    '',
+    `${text.quiz_header}\n\n${text.question}\n${get.question}`,
+    `${text.options}\n${options}`,
+    text.lives(session.lives),
+    text.score(session.score),
+    session.total,
+    session.max
+  );
   await message.send(content);
 });
 
@@ -59,14 +68,14 @@ Module({
   let feedback;
   if (selected === correct) {
     session.score++;
-    feedback = '✅ *Correct*';
+    feedback = text.correct;
   } else {
     session.lives--;
-    feedback = `❌ *Wrong*\n✅ *Answer:* ${correct}`; }
+    feedback = text.wrong(correct); }
   if (session.lives === 0 || session.total >= session.max) {
     game.delete(message.from);
     return await message.send(
-      `🛑 *Game Over*\n\n🏅 *Final Score:* ${session.score} / ${session.total}`
+      text.game_over(`${session.score} / ${session.total}`)
     );
   }
 
@@ -74,7 +83,15 @@ Module({
   session.current = next;
   session.total++;
   const op = next.options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
-  const q = `${feedback}\n\n🧠 *Question:*\n${next.question}\n\n🎯 *Options:*\n${op}\n\n❤️ *Lives:* ${session.lives}\n🏅 *Score:* ${session.score}\n📋 *Question:* ${session.total}/${session.max}\n\n*💬 Reply with the correct num (1-4)*`;
+  const q = text.quiz_message(
+    feedback,
+    `${text.question}\n${next.question}`,
+    `${text.options}\n${op}`,
+    text.lives(session.lives),
+    text.score(session.score),
+    session.total,
+    session.max
+  );
   await message.send(q);
 });
 
@@ -93,8 +110,8 @@ function getMove(input) {
 }
 
 function getPlayer(room, jid) {
-    if (room.players.white === jid) return 'White';
-    if (room.players.black === jid) return 'Black';
+    if (room.players.white === jid) return text.white;
+    if (room.players.black === jid) return text.black;
     return null;
 }
 
@@ -213,27 +230,15 @@ async function sendBoard(message, room, caption) {
 }
 
 function getCaption(room, extra = '') {
-    const turn = room.board.turn() === 'w' ? 'White' : 'Black';
-
-    return `♟️ *CHESS*
-
-*Player 1:* ${getName(room.players.white)}
-*Player 2:* ${getName(room.players.black)}
-
-*White:* ${getName(room.players.white)}
-*Black:* ${getName(room.players.black)}
-
-*Rating:* ${room.rating}
-*Puzzle:* ${room.id}
-
-${extra}
-
-*Turn:* ${turn}
-Send your move directly
-Example: e2e4
-
-.chess board - Show board
-.chess quit - End game`;
+    const turn = room.board.turn() === 'w' ? text.white : text.black;
+    return text.chess_caption(
+        getName(room.players.white),
+        getName(room.players.black),
+        room.rating,
+        room.id,
+        extra,
+        turn
+    );
 }
 
 async function startRoom(message, room) {
@@ -245,34 +250,34 @@ async function startRoom(message, room) {
         room.id = puzzle.id;
         room.status = 'playing';
         room.lastMove = null;
-        const first = room.board.turn() === 'w' ? 'White' : 'Black';
+        const first = room.board.turn() === 'w' ? text.white : text.black;
         return sendBoard(
             message,
             room,
-            getCaption(room, `Game started!\n${first} plays first.`)
+            getCaption(room, text.game_started(first))
         );
 
     } catch (error) {
         console.error(error.response?.data || error.message);
         rooms.delete(room.group);
-        return message.send('Could not start the chess game. Try again');
+        return message.send(text.could_not_start);
     }
 }
 
     Module({
   command: 'chess',
   package: 'games',
-  description: 'Play multiplayer chess',
+  description: text.chess_desc,
 })(async (message, match) => {      
     try {
         if (!message.isGroup) return;
         const group = message.from;
         const sender = message.user;
         if (!group?.endsWith('@g.us')) {
-            return message.send('Chess is only available in group chats');
+            return message.send(text.group_only);
         }
         if (!sender || sender === group) {
-            return message.send('Could not identify the player');
+            return message.send(text.identify_player);
         }
 
         const input = String(
@@ -281,19 +286,19 @@ async function startRoom(message, room) {
         let room = rooms.get(group);
         if (input === 'join') {
             if (!room) {
-                return message.send('There is no chess room. Type .chess to create one');
+                return message.send(text.no_chess_room);
             }
 
             if (room.status !== 'waiting') {
-                return message.send('This chess game has already started');
+                return message.send(text.already_started);
             }
 
             if (room.players.white === sender) {
-                return message.send('You already created this room');
+                return message.send(text.created_room);
             }
 
             if (room.players.black) {
-                return message.send('This chess room is already full');
+                return message.send(text.room_full);
             }
 
             room.players.black = sender;
@@ -302,10 +307,10 @@ async function startRoom(message, room) {
 
         if (input === 'board') {
             if (!room || room.status !== 'playing') {
-                return message.send('There is no active chess game');
+                return message.send(text.no_active_game);
             }
             if (!getPlayer(room, sender)) {
-                return message.send('You are not part of this chess game');
+                return message.send(text.not_player);
             }
 
             return sendBoard(message, room, getCaption(room));
@@ -313,31 +318,31 @@ async function startRoom(message, room) {
 
         if (input === 'quit' || input === 'exit') {
             if (!room) {
-                return message.send('There is no active chess room');
+                return message.send(text.no_active_room);
             }
 
             if (room.players.white !== sender && room.players.black !== sender) {
-                return message.send('You are not part of this chess game');
+                return message.send(text.not_player);
             }
 
             rooms.delete(group);
-            return message.send('Chess game ended');
+            return message.send(text.ended);
         }
 
         if (input === 'start') {
             if (!room || room.status !== 'waiting') {
-                return message.send('No waiting chess room');
+                return message.send(text.no_waiting_room);
             }
             if (room.players.white !== sender) {
-                return message.send('Only the room creator can start the game');
+                return message.send(text.creator_only);
             }
             if (!room.players.black) {
-                return message.send('Waiting for Player 2. Use .chess join to join');
+                return message.send(text.waiting_player);
             }
             return startRoom(message, room);
         }
         if (room) {
-            return message.send('A chess room already exists. Use .chess join to join it');
+            return message.send(text.existing_room);
         }
 
         room = {
@@ -353,22 +358,13 @@ async function startRoom(message, room) {
         rooms.set(group, room);
 
         return message.send(
-            `♟️ *CHESS ROOM CREATED*
-
-*Player 1:* ${getName(sender)}
-
-Waiting for Player 2.
-
-Another member must type:
-*.chess join*
-
-_The game starts automatically_`
+            text.chess_created(getName(sender))
         );
 
     } catch (error) {
         console.error(error.response?.data || error.message);
 
-        return message.send('Could not process chess command');
+        return message.send(text.could_not_process);
     }
 });
 
@@ -387,9 +383,9 @@ Module({
         if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) return;
         const player = getPlayer(room, sender);
         if (!player) return;
-        const turn = room.board.turn() === 'w' ? 'White' : 'Black';
+        const turn = room.board.turn() === 'w' ? text.white : text.black;
         if (player !== turn) {
-            return message.send(`It is ${turn}'s turn`);
+            return message.send(text.turn(turn));
         }
 
         let result;
@@ -400,11 +396,11 @@ Module({
                 promotion: move[4] || 'q'
             });
         } catch (error) {
-            return message.send('Illegal move. Try another move');
+            return message.send(text.illegal_move);
         }
 
         if (!result) {
-            return message.send('Illegal move. Try another move');
+            return message.send(text.illegal_move);
         }
 
         room.lastMove = {
@@ -413,23 +409,23 @@ Module({
         };
 
         if (room.board.isGameOver()) {
-            let outcome = 'Game over.';
+            let outcome = text.game_over_plain;
 
             if (room.board.isCheckmate()) {
-                const winner = room.board.turn() === 'w' ? 'Black' : 'White';
-                outcome = `Checkmate! ${winner} wins!`;
+                const winner = room.board.turn() === 'w' ? text.black : text.white;
+                outcome = text.checkmate(winner);
 
             } else if (room.board.isStalemate()) {
-                outcome = 'Draw by stalemate';
+                outcome = text.stalemate;
 
             } else if (room.board.isThreefoldRepetition()) {
-                outcome = 'Draw by threefold repetition';
+                outcome = text.repetition_draw;
 
             } else if (room.board.isInsufficientMaterial()) {
-                outcome = 'Draw by insufficient material';
+                outcome = text.material_draw;
 
             } else if (room.board.isDraw()) {
-                outcome = 'The game is a draw';
+                outcome = text.draw;
             }
 
             const caption = getCaption(room, outcome);
@@ -439,12 +435,12 @@ Module({
             return sendBoard(message, room, caption);
         }
 
-        const next = room.board.turn() === 'w' ? 'White' : 'Black';
+        const next = room.board.turn() === 'w' ? text.white : text.black;
 
         return sendBoard(
             message,
             room,
-            getCaption(room, `${player} played ${result.san}.\n\n${next}, your turn.`)
+            getCaption(room, text.move(player, result.san, next))
         );
 
     } catch (error) {
@@ -457,12 +453,12 @@ const connect4Games = new Map();
 Module({
   command: 'connect4',
   package: 'games',
-  description: 'Start Connect Four'
+  description: text.connect4_desc
 })(async (message, match) => {
   if (!message.isGroup) return;
   const mention = message.raw.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
-  if (!mention) return await message.send('_Please mention a user to challenge_');
-  if (connect4Games.has(message.from)) return await message.send('A game is already in progress');
+  if (!mention) return await message.send(text.mention_challenge);
+  if (connect4Games.has(message.from)) return await message.send(text.in_progress);
   const board = Array.from({ length: 7 }, () => Array(6).fill(''));
   const info = {
     board,
@@ -476,12 +472,12 @@ Module({
   info.timeoutId = setTimeout(() => {
     if (connect4Games.has(message.from) && !info.started) {
       connect4Games.delete(message.from);
-      message.send('_Game canceled: challenger did not accept in time_');
+      message.send(text.canceled);
     }
   }, 60 * 1000);
 
   connect4Games.set(message.from, info);
-  await message.send(`🎮 *Connect Four*\n\n${mention.split('@')[0]}\ntype *join* to accept challenge`, { mentions: [mention] });
+  await message.send(`${text.connect_four}\n\n${text.accept_challenge(mention.split('@')[0])}`, { mentions: [mention] });
 });
 
 Module({
@@ -494,7 +490,7 @@ Module({
   const body = message.body.trim().toLowerCase();
   const ctx = (board) => {
     const sta = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣'];
-    let str = '*🎯 Connect Four*\n\n';
+    let str = `${text.board_header}\n\n`;
     for (let r = 0; r < 7; r++) {
       str += sta[r] + ' ';
       for (let c = 0; c < 6; c++) {
@@ -556,7 +552,7 @@ Module({
       session.started = true;
       session.current = player1;
       const view = ctx(board) +
-        `\n🔴 <${player1.split('@')[0]}>\n🟡 <${player2.split('@')[0]}>\n\n🔴 *${player1.split('@')[0]}* starts`;
+        text.player_starts(player1.split('@')[0], player2.split('@')[0]);
       return await message.send(view, { mentions: [player1, player2] });
     }
     return;
@@ -566,37 +562,37 @@ Module({
     if (sender !== player1 && sender !== player2) return;
     const opponent = sender === player1 ? player2 : player1;
     connect4Games.delete(message.from);
-    return await message.send(`*${sender.split('@')[0]} surrendered\n${opponent.split('@')[0]} wins*`, { mentions: [sender, opponent] });
+    return await message.send(text.surrendered(sender.split('@')[0], opponent.split('@')[0]), { mentions: [sender, opponent] });
   }
 
   if (sender !== session.current) return;
-  if (!/^[1-7]$/.test(body)) return await message.reply('Please reply with a column number between 1 and 7');
+  if (!/^[1-7]$/.test(body)) return await message.reply(text.column_prompt);
   const col = parseInt(body) - 1;
   for (let row = 6; row >= 0; row--) {
     if (!board[row][col]) {
       board[row][col] = sender === player1 ? '🔴' : '🟡';
       if (checkWin(board, board[row][col])) {
         const result = ctx(board) +
-          `\n🔴 <${player1.split('@')[0]}>\n🟡 <${player2.split('@')[0]}>\n\n🎉 *${sender.split('@')[0]} wins*`;
+          text.wins(player1.split('@')[0], player2.split('@')[0], sender.split('@')[0]);
         connect4Games.delete(message.from);
         return await message.send(result, { mentions: [player1, player2] });
       }
 
       if (board.every(r => r.every(cell => cell))) {
         const draw = ctx(board) +
-          `\n🔴 <${player1.split('@')[0]}>\n🟡 <${player2.split('@')[0]}>\n\n🤝 *Its a draw*`;
+          text.draw_result(player1.split('@')[0], player2.split('@')[0]);
         connect4Games.delete(message.from);
         return await message.send(draw, { mentions: [player1, player2] });
       }
 
       session.current = sender === player1 ? player2 : player1;
       const turn = ctx(board) +
-        `\n🔴 <${player1.split('@')[0]}>\n🟡 <${player2.split('@')[0]}>\n\n🎯 *${session.current.split('@')[0]}'s turn*`;
+        text.player_turn(player1.split('@')[0], player2.split('@')[0], session.current.split('@')[0]);
       return await message.send(turn, { mentions: [player1, player2] });
     }
   }
 
-  return await message.send('This column is full. Choose another one');
+  return await message.send(text.column_full);
 });
 
 const games = new Map();
@@ -613,16 +609,16 @@ function srt_r(boardStr) {
 Module({
   command: 'ttt',
   package: 'games',
-  description: 'TicTacToe game',
+  description: text.ttt_desc,
 })(async (message, match) => {
   if (!message.isGroup) return;
   const input = match?.trim() || '';
   const is_ai = input === '--auto';
-  if (games.has(message.from)) return await message.send('_A game is already running_');
+  if (games.has(message.from)) return await message.send(text.game_running);
   const mention = message.raw.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
   const reply = message.quoted?.sender;
   const opponent = mention || reply || (is_ai ? 'auto' : null);
-  if (!opponent) return await message.send('_Please mention a user, reply to someone, or use --auto to play against bot_'); 
+  if (!opponent) return await message.send(text.ttt_opponent);
   const game = new TicTacToe(message.sender, opponent === 'auto' ? 'bot' : opponent);
   const session = {
     starter: message.sender,
@@ -635,19 +631,13 @@ Module({
   };
   
   games.set(message.from, session);  
-  const dis = `
-🎮 *TicTacToe*
-
-Turn ${session.game.activePlayer.split('@')[0]}...
-
-${srt_r(session.game.displayBoard())}
-
-▢ Room ID: ${session.id}
-▢ Player ❎: ${session.game.p1.split('@')[0]}
-▢ Player ⭕: ${session.is_ai ? 'Bot' : session.game.p2.split('@')[0]}
-• use num (1-9)
-• *surrender* to give up
-`;
+  const dis = text.ttt_initial(
+    session.game.activePlayer.split('@')[0],
+    srt_r(session.game.displayBoard()),
+    session.id,
+    session.game.p1.split('@')[0],
+    session.is_ai ? text.bot_player : session.game.p2.split('@')[0]
+  );
 
   if (session.is_ai) {
   await message.send(dis);
@@ -666,12 +656,12 @@ Module({
   const s_id = message.sender;
   if (/^(surrender|give up)$/i.test(body)) {
   if (session.is_ai && s_id === session.game.p1) {
-      await message.send(`🏳️ ${s_id.split('@')[0]} surrendered, Bot wins\n▢ Room ID: ${session.id}`);
+      await message.send(text.surrender_bot(s_id.split('@')[0], session.id));
       games.delete(message.from);
       return;
     } else if (!session.is_ai && [session.game.p1, session.game.p2].includes(s_id)) {
       const winner = s_id === session.game.p1 ? session.game.p2 : session.game.p1;
-      await message.send(`🏳️ ${s_id.split('@')[0]} surrendered ${winner.split('@')[0]} wins\n▢ Room ID: ${session.id}`);
+      await message.send(text.surrender_player(s_id.split('@')[0], winner.split('@')[0], session.id));
       games.delete(message.from);
       return;
     }
@@ -685,7 +675,7 @@ Module({
   if (!/^[1-9]$/.test(body)) return;
   const pos = parseInt(body) - 1;
   const ok = session.game.play(pos);
-  if (!ok) return message.send('_Position is already taken_');
+  if (!ok) return message.send(text.position_taken);
   const mover = () => {
     if (session.game.victor || session.game.totalMoves === 9) return;
     const ap = [];
@@ -707,32 +697,28 @@ Module({
   let status;
   if (winner) {
     if (session.is_ai) {
-    status = winner === session.game.p1 ? `🎉 ${winner.split('@')[0]} wins` : '🎉 Bot wins';
+    status = winner === session.game.p1 ? text.ai_wins(winner.split('@')[0]) : text.bot_wins;
     } else {
-    status = `🎉 ${winner.split('@')[0]} wins`;
+    status = text.ai_wins(winner.split('@')[0]);
     }
   } else if (tie) {
-    status = '🤝 Game ended in a draw';
+    status = text.tie;
   } else {
     if (session.is_ai) {
-    status = session.game.activePlayer === session.game.p1 ? `🎲 Turn: ${session.game.activePlayer.split('@')[0]}` : '🎲 Turn: Bot';
+    status = session.game.activePlayer === session.game.p1 ? text.ai_turn(session.game.activePlayer.split('@')[0]) : text.bot_turn;
     } else {
-    status = `🎲 Turn: ${session.game.activePlayer.split('@')[0]}`;
+    status = text.ai_turn(session.game.activePlayer.split('@')[0]);
     }
   }
 
-  const dis = `
-🎮 *TicTacToe*
-
-${status}
-
-${srt_r(session.game.displayBoard())}
-
-▢ Room ID: ${session.id}
-▢ Player ❎: ${session.game.p1.split('@')[0]}
-▢ Player ⭕: ${session.is_ai ? 'Bot' : session.game.p2.split('@')[0]}
-${!winner && !tie ? '• use number (1-9)\n• *surrender* to give up' : ''}
-`;
+  const dis = text.ttt_state(
+    status,
+    srt_r(session.game.displayBoard()),
+    session.id,
+    session.game.p1.split('@')[0],
+    session.is_ai ? text.bot_player : session.game.p2.split('@')[0],
+    !winner && !tie ? text.ttt_move_help : ''
+  );
 
   await message.send(dis);
   if (winner || tie) games.delete(message.from);

@@ -1,29 +1,30 @@
-const { Module } = require('../lib');
+const { Module, lang } = require('../lib');
 const config = require('../config');
+const text = lang.plugins.group;
 //const Warn = require('../lib/database/warn');
 
 Module({
     command: 'add',
     package: 'group',
-    description: 'Add member to group'
+    description: text.add_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     const number = message.body.replace(/[^0-9]/g, '');
-    if (!number) return message.send('_Provide user num_');
+    if (!number) return message.send(text.number_required);
     const jid = number + '@s.whatsapp.net';
     const res = await message.addParticipant(jid);
     const status = res?.[jid]?.status;
     if (status === 200) {
-        await message.send(`${number} has been added`, {
+        await message.send(text.added(number), {
             mentions: [jid]
         });
     } else if (status === 403) {
-        await message.send(`${number} allow group invites`, {
+        await message.send(text.invite_allowed(number), {
             mentions: [jid]
         });
     } else {
-        await message.send(`403: ${number}`, {
+        await message.send(text.forbidden(number), {
             mentions: [jid]
         });
     }
@@ -32,120 +33,120 @@ Module({
 Module({
     command: 'kick',
     package: 'group',
-    description: 'Remove member from group'
+    description: text.kick_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     const jid = message.quoted?.participant || message.body.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     await message.removeParticipant(jid);
-    await message.send(`${jid} removed`);
+    await message.send(text.removed(jid));
 });
 
 Module({
     command: 'promote',
     package: 'group',
-    description: 'Promote member to admin'
+    description: text.promote_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     const jid = message.quoted?.participant || message.body.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     await message.promoteParticipant(jid);
-    await message.send(`${jid} has been promoted`);
+    await message.send(text.promoted(jid));
 });
 
 Module({
     command: 'demote',
     package: 'group',
-    description: 'Demote admin to member'
+    description: text.demote_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     const jid = message.quoted?.participant || message.body.replace(/[^0-9]/g, '') + '@s.whatsapp.net';
     await message.demoteParticipant(jid);
-    await message.send(`${jid} has been demoted`);
+    await message.send(text.demoted(jid));
 });
 
 Module({
     command: 'close',
     package: 'group',
-    description: 'Mute the group (admins only)'
+    description: text.mute_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     await message.muteGroup(message.from);
-    await message.send('_Group has been muted_');
+    await message.send(text.muted);
 });
 
 Module({
     command: 'unmute',
     package: 'group',
-    description: 'Unmute the group'
+    description: text.unmute_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     await message.unmuteGroup(message.from);
-    await message.send('_Group has been unmuted_');
+    await message.send(text.unmuted);
 });
 
 Module({
     command: 'subject',
     package: 'group',
-    description: 'Set new group subject'
+    description: text.subject_desc
 })(async (message,match) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     if (!match) return;
     await message.setSubject(match);
-    await message.send('_Group subject updated_');
+    await message.send(text.subject_updated);
 });
 
 Module({
     command: 'desc',
     package: 'group',
-    description: 'Set new group description'
+    description: text.group_desc
 })(async (message,match) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin) return;
     if (!match) return;
     await message.setDescription(match);
-    await message.send('_Group description updated_');
+    await message.send(text.description_updated);
 });
 
 Module({
     command: 'leave',
     package: 'group',
-    description: 'Bot leaves the group'
+    description: text.leave_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isfromMe) return;
-    await message.send('_Leaving..._');
+    await message.send(text.leaving);
     await message.leaveGroup(message.from);
 });
 
 Module({
     command: 'approve',
     package: 'group',
-    description: 'Approve join requests (all or @)'
+    description: text.approve_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin || !message.joinApprovalMode) return;
     const requests = await message.getJoinRequests(message.from);
-    if (!requests.length) return message.send('_No pending requests_');
+    if (!requests.length) return message.send(text.no_requests);
     await message.updateJoinRequests(requests, 'approve');
-    await message.send(`Approved: ${requests.length} users`);
+    await message.send(text.approved(requests.length));
 });
 
 Module({
     command: 'reject',
     package: 'group',
-    description: 'Reject join requests (all or @)'
+    description: text.reject_desc
 })(async (message) => {
     await message.loadGroupInfo(message.from);
     if (!message.isGroup || !message.isAdmin || !message.isBotAdmin || !message.joinApprovalMode) return;
     const requests = await message.getJoinRequests(message.from);
-    if (!requests.length) return message.send('_No pending requests_');
+    if (!requests.length) return message.send(text.no_requests);
     await message.updateJoinRequests(requests, 'reject');
-    await message.send(`Rejected: ${requests.length} users`);
+    await message.send(text.rejected(requests.length));
 });
 
 /*Module({
@@ -177,15 +178,15 @@ Module({
 Module({
     command: 'resetwarns',
     package: 'group',
-    description: 'Reset warnings of a user'
+    description: text.reset_warns_desc
 })(async (message) => {
     await message.loadGroupInfo();
     if (!message.isGroup) return;
     if (!message.isAdmin) return;
     if (!message.isBotAdmin) return;  
     const x = message.quoted?.sender || message.mentions?.[0];
-    if (!x) return message.send('_Tag or reply to a user_');
+    if (!x) return message.send(text.mention_user);
     await Warn.deleteMany({ id: message.from, userid: x });
-    return message.send(`*Warning reset for:* @${x.split('@')[0]}`, { mentions: [x] });
+    return message.send(text.warning_reset(x.split('@')[0]), { mentions: [x] });
 });
         

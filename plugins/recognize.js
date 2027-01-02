@@ -1,5 +1,6 @@
-const { Module } = require('../lib');
+const { Module, lang } = require('../lib');
 const { recognize } = require('../src/recognize');
+const text = lang.plugins.recognize;
 
 const hasSound = media => ['audioMessage', 'videoMessage'].includes(media?.type) ||
     /^(audio|video)\//.test(media?.mimetype || media?.content?.mimetype || '');
@@ -8,28 +9,28 @@ Module({
     command: 'find',
     aliases: ['shazam', 'whatsong', 'acr'],
     package: 'search',
-    description: 'Find the name of a song from a voice note, audio or video',
-    usage: '<buffer>',
+    description: text.desc,
+    usage: text.usage,
     cooldown: 5
 })(async (message) => {
     const media = [message.quoted, message].find(hasSound);
-    if (!media) return message.send('_Reply to a voice note, song or video with_');
+    if (!media) return message.send(text.reply_prompt);
     await message.react('🎧');
     let song;
     try {
         const buffer = await media.download();
         song = await recognize(buffer, media.mimetype || media.content?.mimetype);
     } catch (error) {
-      return message.send('_Could not check_');
+      return message.send(text.could_not_check);
     }
 
-    if (!song) return message.send('_No song found_');
+    if (!song) return message.send(text.no_song);
     const text = [
         `🎧 *${song.title}*\n`,
-        `*Artist:* ${song.artist}\n`,
+        text.artist(song.artist),
         song.album && `*Album:* ${song.album}\n`,
-        song.released && `*Released:* ${song.released}\n`,
-        song.genre && `*Genre:* ${song.genre}\n`,
+        song.released && text.released(song.released),
+        song.genre && text.genre(song.genre),
         song.url
     ].filter(Boolean).join('\n');
 

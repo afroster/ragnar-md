@@ -1,4 +1,6 @@
-const { Module } = require('../lib');
+const { Module, lang } = require('../lib');
+const apkText = lang.plugins.apk;
+const text = lang.plugins.downloader;
 const axios = require('axios');
 
 const SongFinder = require('../lib/Class/class');
@@ -12,13 +14,13 @@ const youtube = require("../lib/youtube");
 Module({
   command: 'album',
   package: 'downloader',
-  description: 'Download a song pack',
+  description: text.album_desc,
 })(async (message, match) => {
-  if (!match) return await message.send('_Provide album name_');
+  if (!match) return await message.send(text.album_required);
   const finder = new SongFinder();
   const result = await finder.main(match);
-  if (!result?.zip) return await message.send('not found');
-  const caption = `*Downloading: ${result.title} album*`;
+  if (!result?.zip) return await message.send(text.not_found);
+  const caption = text.album_caption(result.title);
   await message.send(caption );
   await message.send({ document: { url: result.zip },mimetype: 'application/zip', fileName: `${result.title}.zip` });
 });
@@ -65,27 +67,27 @@ Module({
     command: 'apk',
     aliases: ['app'],
     package: 'downloader',
-    description: 'Search and download apps',
-    usage: '<app name>'
+    description: apkText.desc,
+    usage: apkText.usage
 })(async (message, match) => {
-    if (!match) return message.send('_Give me an application name_');
+    if (!match) return message.send(apkText.example);
      const res = await aptoide.search(match, { limit: 17 });
         const results = Array.isArray(res)
             ? res
             : res?.apps || [];
         if (!results.length) {
-            return message.send('_Not found_');
+            return message.send(apkText.no_result);
         }
 
         const apps = results.map((app, index) =>
-            `${index + 1}. ${app.name}\nPackage: ${app.package}`
+            `${index + 1}. ${app.name}\n${apkText.package_label} ${app.package}`
         ).join('\n\n');
         const caption = [
-            '*APT STORE*',
+            apkText.apps_list.format(results.length),
             '',
             apps,
             '',
-            '_Reply with a number to view details_'
+            apkText.apps_list.reply
         ].join('\n');
 
         const thumbnail = await getBuffer(
@@ -106,21 +108,21 @@ Module({ on: 'text' })(async message => {
     if (!message.quoted || !message.body) return;
     const caption = getQuotedText(message);
     const choice = message.body.trim();
-    if (caption.includes('*APT STORE*')) {
+    if (caption.includes(apkText.apps_list.title)) {
         if (!/^\d+$/.test(choice)) return;
         const pkgN = getSelectedApp(caption, choice);
         if (!pkgN) {
-            return message.send('_Invalid_');
+            return message.send(apkText.invalid);
         }try {
             const app = await aptoide.getApp(pkgN);
             if (!app) return;
             const details = [
-                `Name: ${app.name}`,
-                `Package: ${app.package || pkgN}`,
-                `Developer: ${app.developer}`,
-                `Size: ${app.formattedSize}`,
+                apkText.details.name(app.name),
+                apkText.details.package(app.package || pkgN),
+                apkText.details.developer(app.developer),
+                apkText.details.size(app.formattedSize),
                 '',
-                '_Reply with 1 to download_'
+                apkText.details.prompt
             ].join('\n');
 
             const thumbnail = await getBuffer(
@@ -139,16 +141,16 @@ Module({ on: 'text' })(async message => {
         }
     }
 if (
-        caption.includes('Developer:') &&
+        caption.includes(apkText.details.developer_label) &&
         caption.includes('Package:') &&
         caption.includes('Size:')
     ) {
         if (choice !== '1') return;
         const pkgN = getPackage(caption);
         if (!pkgN) {
-            return message.send('_missin info_');
+            return message.send(apkText.missing_info);
         }try {
-            await message.send('_Downloading..._');
+            await message.send(apkText.downloading);
             const result = await aptoide.download(pkgN);
             if (!result?.path) return;
             const apk = await fs.readFile(result.path);
@@ -156,15 +158,11 @@ if (
                 mimetype: 'application/vnd.android.package-archive',
                 document: true,
                 fileName: `${result.name || pkgN}.apk`,
-                caption: ['',
-                    `Name: ${result.name}`,
-                    `Package: ${result.package}`,
-                    `Size: ${result.formattedSize}`
-                ].join('\n'),
+                caption: apkText.downloaded(result),
                 quoted: message
             });
         } catch {
-            return message.send('_err_');
+            return message.send(apkText.error);
         }
     }
 });
@@ -174,11 +172,11 @@ Module({
   command: 'git',
   aliases: ['gitzip'],
   package: 'downloader',
-  description: 'Download GitHub repo zip',
+  description: text.git_desc,
 })(async (message, match) => {
     const ctx = /(?:https?:\/\/|git@)github\.com[\/:]([^\/\s]+)\/([^\/\s]+)(?:\.git)?/;
     const eg = ctx.exec(match);
-    if (!eg) return message.send('_Provide git repo_');
+    if (!eg) return message.send(text.git_required);
     const [_, username, repo] = eg;
     const zip_url = `https://api.github.com/repos/${username}/${repo.replace(/\.git$/, "")}`;
     const res = await axios.get(zip_url).catch(() => null);
@@ -190,25 +188,16 @@ Module({
 Module({
   command: 'github',
   package: 'stalk',
-  description: 'GitHub profile info'
+  description: text.github_desc
 })(async (message, match) => {
   const username = match?.trim();
-  if (!username) return await message.send('_github <username>_');
+  if (!username) return await message.send(text.github_usage);
   const res = await axios.get(`https://toxicdevilapi.vercel.app/stalk/github_user?username=${username}`);
   const data = res.data?.result;
-  if (!data) return await message.send('_not found_');
+  if (!data) return await message.send(text.github_not_found);
   const avatar = (await axios.get(data.pp, { responseType: 'arraybuffer' })).data;
-  const text =`Name: ${data.name}\n` +
-    `User: ${data.username.github}\n` +
-    `Bio: ${data.bio || '-'}\n` +
-    `Location: ${data.location || '-'}\n` +
-    `Repos: ${data.ropos_count} | Gists: ${data.gists_count}\n` +
-    `Followers: ${data.followers_count} | Following: ${data.following_count}\n` +
-    `Hireable: ${data.hireable ? 'Yes' : 'No'}\n` +
-    `Created: ${data.created}\n` +
-    `Updated: ${data.last_profile_updated}\n` +
-    `Link: ${data.profileUrl}`;
-  await message.send({ image: avatar, caption: text });
+  const caption = text.github_info(data);
+  await message.send({ image: avatar, caption });
 });
 
 const { ytSearch, 
@@ -219,14 +208,14 @@ const { ytSearch,
 Module({
     command: "play",
     package: "downloader",
-    description: "Download YouTube songs as MP3"
+    description: text.play_desc
 })(async (message, match) => {
     const query = match?.trim();
-    if (!query) return message.send("Usage: .play <YouTube URL or song name>");
-    try { await message.send("Downloading audio...");
+    if (!query) return message.send(text.play_usage);
+    try { await message.send(text.downloading_audio);
         const isUrl = /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(query);
         const result = isUrl ? null : await ytSearch(query);
-        if (!isUrl && !result) return message.send("No");
+        if (!isUrl && !result) return message.send(text.no_match);
         const url = isUrl
             ? query
             : typeof result === 'string'
@@ -235,7 +224,7 @@ Module({
         const audio = await ytDownload(url);
 
         if (!audio) return;
-        const title = isUrl ? "YouTube Audio" : (result.title || "ragnar");
+        const title = isUrl ? text.youtube_audio : (result.title || text.fallback_title);
         return message.send({
             audio: audio.buffer || (audio.url ? { url: audio.url } : audio),
             mimetype: "audio/mpeg",
@@ -250,22 +239,14 @@ Module({
 Module({
     command: 'ytm',
     package: 'downloader',
-    description: 'Download YouTube music'
+    description: text.ytm_desc
 })(async (message, match) => {
-    if (!match) return message.send('_Give me a song name_');
+    if (!match) return message.send(text.song_required);
     const url = await ytSearch(match);
-    if (!url) return message.send('enot found');
+    if (!url) return message.send(text.error_not_found);
     const data = await ytDownload(url);
-    if (!data || !data.url) return message.send('_Download failed_');
-    const caption = `*${match}*
-
-*SONG MENU*
-
-1. Audio
-
-2. MP3 Document
-
-_Reply with 1 or 2_`;
+    if (!data || !data.url) return message.send(text.download_failed);
+    const caption = text.song_menu(match);
 
     const thumb = await axios.get(data.thumbnail, {
         responseType: 'arraybuffer'
@@ -286,9 +267,9 @@ Module({ on: 'text' })(async (message) => {
     if (!['1', '2'].includes(choice)) return;
     const title = caption.split('\n')[0].replace(/\*/g, '');
     const url = await ytSearch(title);
-    if (!url) return message.send('_not found_');
+    if (!url) return message.send(text.not_found_lower);
     const data = await ytDownload(url);
-    if (!data || !data.url)  return message.send('err');
+    if (!data || !data.url)  return message.send(text.error_lower);
     const [file, cover] = await Promise.all([
         axios.get(data.url, { responseType: 'arraybuffer' }),
         axios.get(data.thumbnail, { responseType: 'arraybuffer' })
@@ -299,8 +280,8 @@ Module({ on: 'text' })(async (message) => {
         Buffer.from(cover.data),
         {
             title: data.title || title,
-            artist: 'echo',
-            album: 'afrosam_'
+            artist: text.artist_name,
+            album: text.album_name
         }
     );
 

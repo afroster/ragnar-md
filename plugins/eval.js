@@ -1,4 +1,5 @@
-const { Module } = require('../lib');
+const { Module, lang } = require('../lib');
+const text = lang.plugins.eval;
 const util = require('util');
 
 Module({
@@ -14,6 +15,6 @@ Module({
     if (typeof result !== 'string') result = util.inspect(result);
     await message.send(result);
   } catch (e) {
-    await message.send(e.message);
+    await message.send(text.error(e.message));
   }
 });

@@ -1,6 +1,8 @@
-const { Module } = require('../lib');
+const { Module, lang } = require('../lib');
 const config = require('../config');
 const TikTok = require('../src/tiktok');
+const text = lang.plugins.tiktok;
+const p = config.prefix || '.';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36';
 const firstUrl = text => String(text || '').match(/https?:\/\/\S+/i)?.[0] || null;
@@ -16,31 +18,31 @@ const fetchBuffer = async url => {
 };
 
 const tooBig = error => /maxContentLength/.test(error?.message || '')
-    ? `_The file is bigger than ${Math.round(config.maxFileSize / 1024 / 1024)} MB_`
+    ? text.too_big(Math.round(config.maxFileSize / 1024 / 1024))
     : null;
 
 Module({
     command: 'tiktok',
     aliases: ['tt', 'tiktokdl'],
     package: 'downloader',
-    description: 'Download TikTok videos (no watermark), HD or audio',
-    usage: '[hd|audio] <link>'
+    description: text.desc,
+    usage: text.usage
 })(async (message, match) => {
     const input = (match || '').trim();
     const args = input.match(/^(hd|audio|mp3)\s+(.+)$/i);
     const mode = args?.[1]?.toLowerCase() || 'video';
     const link = args?.[2]?.trim() || linkFrom(message, input);
     if (!link || !/tiktok\.com/i.test(link)) {
-    return message.send(`_${p}tiktok [hd|audio] <tiktok link>_`);}
+    return message.send(text.help(p));}
     try { const result = await new TikTok().download(link);
         if (result.status !== 200) {
-            return message.send('_err_');
+            return message.send(text.error);
         }
 
         const data = result.data;
-        const options = [{text: 'HD Video',
+        const options = [{text: text.hd,
                 id: message.ui.cmd('tiktok', 'hd', link)},
-            {text: 'Audio Only',
+            {text: text.audio,
               id: message.ui.cmd('tiktok', 'audio', link)}
               ];
         if (mode === 'audio' || mode === 'mp3') {
@@ -58,11 +60,11 @@ Module({
         const { buffer } = await fetchBuffer(videoUrl);
         await message.send({
             video: buffer,
-            caption: `*${data.nickname}*\n${(data.title || '').slice(0, 900)}\n\nViews: ${data.playCount} | Likes: ${data.diggCount}`
+            caption: text.caption(data.nickname, (data.title || '').slice(0, 900), data.playCount, data.diggCount)
         });
         if (mode === 'video' && message.ui.enabled()) {
             await message.sendButtons({
-                text: 'Choose another format',
+                text: text.choose_format,
                 buttons: options
             });
         }

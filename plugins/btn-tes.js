@@ -1,25 +1,26 @@
-var {Module} = require('../lib');
+var {Module, lang} = require('../lib');
 const config = require('../config');
 
 const p = config.prefix || '.';
-const notice = () => config.BUTTONS ? '' : '\n\n_Buttons are off (BUTTONS=false), showing text fallback_';
+const text = lang.plugins.buttons;
+const notice = () => config.BUTTONS ? '' : text.fallback;
 
 
 Module({
     command: 'buttons',
     aliases: ['btntest'],
     package: 'test',
-    description: 'Send every kind of interactive button to test them'
+    description: text.desc
 })(async (message) => {
     await message.sendButtons({
-        header: 'Button test',
-        text: 'Tap a button below. Quick replies come back' + notice(),
-        footer: 'ragnar-md',
-        buttons: [{ text: 'Ping', id: `${p}ping` },
-            { text: 'Raw id reply', id: 'btntest_hello' },
-            { text: 'Open repo', url: 'https://github.com/afroster/ragnar-md' },
-            { text: 'Copy prefix', copy: p },
-            { text: 'Call owner', call: `+${(config.owner || '27000000000').replace(/\D/g, '')}` }
+        header: text.button_header,
+        text: text.button_text + notice(),
+        footer: text.footer,
+        buttons: [{ text: text.ping, id: `${p}ping` },
+            { text: text.raw_reply, id: 'btntest_hello' },
+            { text: text.open_repo, url: 'https://github.com/afroster/ragnar-md' },
+            { text: text.copy_prefix, copy: p },
+            { text: text.call_owner, call: `+${(config.owner || '27000000000').replace(/\D/g, '')}` }
         ]
     });
 });
@@ -27,14 +28,14 @@ Module({
 Module({
     command: 'btnimg',
     package: 'test',
-    description: 'Buttons with an image header'
+    description: text.image_desc
 })(async (message) => {
     await message.sendButtons({
         image: 'https://files.catbox.moe/lq7nwm.jpg',
-        text: 'Interactive message with a media header.' + notice(),
-        footer: 'ragnar-md',
-        buttons: [{ text: 'Menu', id: `${p}menu` },
-            { text: 'Uptime', id: `${p}uptime` }
+        text: text.image_text + notice(),
+        footer: text.footer,
+        buttons: [{ text: text.menu, id: `${p}menu` },
+            { text: text.uptime, id: `${p}uptime` }
         ]
     });
 });
@@ -43,49 +44,49 @@ Module({
     command: 'select',
     aliases: ['selecttest'],
     package: 'test',
-    description: 'Single select (native flow list) test'
+    description: text.select_desc
 })(async (message) => {
     await message.sendSelect({
-        header: 'Select test',
-        text: 'Open the list and pick a row.' + notice(),
-        footer: 'ragnar-md',
-        button: 'Open list',
+        header: text.select_header,
+        text: text.select_text + notice(),
+        footer: text.footer,
+        button: text.open_list,
         sections: [
             {
-                title: 'Bot',
+                title: text.bot,
                 highlight: 'Popular',
                 rows: [
-                    { title: 'Ping', description: 'Check response time', id: `${p}ping` },
-                    { title: 'Uptime', description: 'How long the bot has run', id: `${p}uptime` }
+                    { title: text.ping, description: text.check_response, id: `${p}ping` },
+                    { title: text.uptime, description: text.how_long, id: `${p}uptime` }
                 ]
             },
             {
-                title: 'Raw ids',
+                title: text.raw_ids,
                 rows: [
-                    { title: 'Row one', description: 'Comes back as btntest_row1', id: 'btntest_row1' },
-                    { title: 'Row two', description: 'Comes back as btntest_row2', id: 'btntest_row2' }
+                    { title: text.row_one, description: text.row_one_desc, id: 'btntest_row1' },
+                    { title: text.row_two, description: text.row_two_desc, id: 'btntest_row2' }
                 ]
             }
         ],
-        buttons: [{ text: 'Back to buttons', id: `${p}buttons` }]
+        buttons: [{ text: text.back_buttons, id: `${p}buttons` }]
     });
 });
 
 Module({
     command: 'listtest',
     package: 'test',
-    description: 'Legacy listMessage test (older WhatsApp builds)'
+    description: text.list_desc
 })(async (message) => {
     await message.sendList({
-        header: 'Legacy list',
-        text: 'Old-style list message.' + notice(),
-        footer: 'ragnar-md',
-        button: 'Open',
+        header: text.legacy_header,
+        text: text.legacy_text + notice(),
+        footer: text.footer,
+        button: text.open_list,
         sections: [{
-            title: 'Commands',
+            title: text.commands,
             rows: [
-                { title: 'Ping', id: `${p}ping` },
-                { title: 'Menu', id: `${p}menu` }
+                { title: text.ping, id: `${p}ping` },
+                { title: text.menu, id: `${p}menu` }
             ]
         }]
     });

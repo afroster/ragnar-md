@@ -1,20 +1,20 @@
-const { Module, plugins } = require('../lib');
+const { Module, plugins, lang } = require('../lib');
 const autodl = require('../lib/autodl');
 const { sites, siteFor } = require('../src/sites');
 
-const tl = '*AUTO DOWNLOAD*';
+const text = lang.plugins.autodl;
 const names = Object.keys(sites);
 const mark = on => on ? '✅' : '❌';
 const panel = row => [
-    tl,
+    text.title,
     '',
-    `This chat: *${row.enabled ? 'ON' : 'OFF'}*`,
-    `Downloaded here: ${row.downloads}`,
+    text.chat(text.state(row.enabled)),
+    text.downloaded(row.downloads),
     '',
-    ...names.map((site, index) => `${index + 1}. ${sites[site].name} ${mark(row[site])}`),
-    `${names.length + 1}. Turn auto dl ${row.enabled ? 'off' : 'on'}`,
+    ...names.map((site, index) => text.site(index + 1, sites[site].name, mark(row[site]))),
+    text.toggle(names.length + 1, row.enabled ? 'off' : 'on'),
     '',
-    '_Use .autodl <site> on/off or .autodl on/off_'
+    text.panel_help
 ].join('\n');
 async function mayManage(message) {
 if (message.isGroup) await message.loadGroupInfo();
@@ -27,8 +27,8 @@ Module({
     command: 'autodl',
     aliases: ['autodownload'],
     package: 'downloader',
-    description: 'Manage automatic downloads: on, off, <site> on/off, list, stop',
-    usage: '<on/off>'
+    description: text.desc,
+    usage: text.usage
 })(async (message, match) => {
     if (!await mayManage(message)) return;
     const [first, second] = (match || '').toLowerCase().split(/\s+/);
@@ -38,18 +38,12 @@ Module({
     if (site && (second === 'on' || second === 'off')) return save(message, { [site]: second === 'on' });
     if (first === 'list' || first === 'stop') {
         if (!plugins.isOwner(message)) return;
-        if (first === 'stop') return message.send(`_Auto dl now off in every chat (it was on in ${await autodl.stopAll()})_`);
+        if (first === 'stop') return message.send(text.stopped(await autodl.stopAll()));
         const chats = autodl.active();
-        if (!chats.length) return message.send('_Auto download is off in every chat_');
-        return message.send(`*AUTO DOWNLOAD IS ON IN*\n\n${chats.map((row, index) =>
-            `${index + 1}. ${row.name || row.jid} (${row.downloads} downloaded)`).join('\n')}`);
+        if (!chats.length) return message.send(text.all_off);
+        return message.send(`${text.active_title}\n\n${chats.map((row, index) =>
+            text.active_row(index + 1, row.name || row.jid, row.downloads)).join('\n')}`);
     }
 
-    return message.send([
-        '*.autodl* - see and change the settings',
-        '*.autodl on* / *off* - this chat',
-        '*.autodl fb on* / *off* - one site (fb, ig, pin, x)',
-        '*.autodl list* - chats where it is on',
-        '*.autodl stop* - turn it off everywhere'
-    ].join('\n'));
+    return message.send(text.usage_help.join('\n'));
 });
