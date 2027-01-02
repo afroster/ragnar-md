@@ -19,8 +19,6 @@ Module({
 });
 
 
-const game = new Map();
-
 Module({
   command: 'animequiz',
   package: 'games',

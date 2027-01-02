@@ -112,7 +112,7 @@ Module({ on: 'text' })(async message => {
         if (!pkgN) {
             return message.send('_Invalid_');
         }try {
-            const app = await aptoide.getApp(packageName);
+            const app = await aptoide.getApp(pkgN);
             if (!app) return;
             const details = [
                 `Name: ${app.name}`,
@@ -145,11 +145,11 @@ if (
     ) {
         if (choice !== '1') return;
         const pkgN = getPackage(caption);
-        if (!pkhN) {
+        if (!pkgN) {
             return message.send('_missin info_');
         }try {
             await message.send('_Downloading..._');
-            const result = await aptoide.download(pkgM);
+            const result = await aptoide.download(pkgN);
             if (!result?.path) return;
             const apk = await fs.readFile(result.path);
             return message.send(apk, {
@@ -224,23 +224,22 @@ Module({
     const query = match?.trim();
     if (!query) return message.send("Usage: .play <YouTube URL or song name>");
     try { await message.send("Downloading audio...");
-        const results = /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(query)
-            ? [{ url: query, title: "YouTube Audio" }]
-           : await youtube.search(query, { limit: 1 });
-        if (!results?.length) {
-            return message.send("No");
-        }
-        const song = results[0];
-        const url = song.url || `https://www.youtube.com/watch?v=${song.id}`;
-        const audio = await youtube.downloadAudio(url, {
-            bitrate: 128
-        });
+        const isUrl = /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(query);
+        const result = isUrl ? null : await ytSearch(query);
+        if (!isUrl && !result) return message.send("No");
+        const url = isUrl
+            ? query
+            : typeof result === 'string'
+                ? result
+                : result.url || `https://www.youtube.com/watch?v=${result.id}`;
+        const audio = await ytDownload(url);
 
         if (!audio) return;
+        const title = isUrl ? "YouTube Audio" : (result.title || "ragnar");
         return message.send({
-            audio: audio.buffer || audio,
+            audio: audio.buffer || (audio.url ? { url: audio.url } : audio),
             mimetype: "audio/mpeg",
-            fileName: `${song.title || "ragnar"}.mp3`,
+            fileName: `${title}.mp3`,
             ptt: false
         });
     } catch (error) {
@@ -257,7 +256,7 @@ Module({
     const url = await ytSearch(match);
     if (!url) return message.send('enot found');
     const data = await ytDownload(url);
-    if (!data || !data.url) {}
+    if (!data || !data.url) return message.send('_Download failed_');
     const caption = `*${match}*
 
 *SONG MENU*

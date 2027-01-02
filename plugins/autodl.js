@@ -1,7 +1,7 @@
 const { Module, plugins } = require('../lib');
 const autodl = require('../lib/autodl');
 const { sites, siteFor } = require('../src/sites');
-const { sendMenu, menuText } = require('./core/menu');
+const { sendMenu, menuText } = require('../lib/menus');
 
 const tl = '*AUTO DOWNLOAD*';
 const names = Object.keys(sites);

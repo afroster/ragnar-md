@@ -1,5 +1,5 @@
 const { Module } = require('../lib');
-const { findLyrics } = require('../src/genius');
+const { findLyrics } = require('../src/genius_lyrics');
 
 Module({
     command: 'genius',
